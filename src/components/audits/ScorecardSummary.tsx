@@ -1,6 +1,7 @@
 import {
   ROOT_CAUSE_LABELS,
   marksFromPayload,
+  type IncidentRangeInput,
   type MarksPayload,
   type RootCause,
   type ScorecardRubric,
@@ -70,7 +71,12 @@ export function ScorecardSummary({
           <div style={{ marginTop: '12px', padding: '10px 14px', background: 'var(--alert-light)', border: '1px solid var(--alert)', borderRadius: 'var(--radius-sm)', fontSize: '13px', color: 'var(--alert)' }}>
             <b>Critical fatal error — this audit scores 0%.</b>
             <ul style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
-              {criticalHit.map((f) => <li key={f.id}>{f.description}<FatalNote text={marks.fatalFeedback[f.id]} /></li>)}
+              {criticalHit.map((f) => (
+                <li key={f.id}>
+                  {f.description}
+                  <FatalDetail feedback={marks.fatalFeedback[f.id]} language={marks.fatalLanguageUsed[f.id]} incident={marks.fatalIncident[f.id]} />
+                </li>
+              ))}
             </ul>
           </div>
         )}
@@ -78,7 +84,12 @@ export function ScorecardSummary({
           <div style={{ marginTop: '12px', padding: '10px 14px', background: 'var(--highlight-light)', border: '1px solid var(--highlight)', borderRadius: 'var(--radius-sm)', fontSize: '13px', color: 'var(--text-primary)' }}>
             <b>Major fatal error recorded (score unaffected)</b>
             <ul style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
-              {majorHit.map((f) => <li key={f.id}>{f.description}<FatalNote text={marks.fatalFeedback[f.id]} /></li>)}
+              {majorHit.map((f) => (
+                <li key={f.id}>
+                  {f.description}
+                  <FatalDetail feedback={marks.fatalFeedback[f.id]} language={marks.fatalLanguageUsed[f.id]} incident={marks.fatalIncident[f.id]} />
+                </li>
+              ))}
             </ul>
           </div>
         )}
@@ -185,12 +196,23 @@ export function ScorecardSummary({
   )
 }
 
-// The feedback the auditor wrote for a ticked fatal error (older audits have none).
-function FatalNote({ text }: { text: string | undefined }) {
-  if (!text) return null
+// What the auditor recorded for a ticked fatal error: feedback, the exact
+// language used, and where it happens in the recording (schema_122). Older
+// audits have none of these — each line just doesn't show.
+function FatalDetail({
+  feedback, language, incident,
+}: {
+  feedback: string | undefined
+  language: string | undefined
+  incident: IncidentRangeInput | undefined
+}) {
+  const range = incident && incident.start && incident.end ? `${incident.start}–${incident.end}` : null
+  if (!feedback && !language && !range) return null
   return (
     <div style={{ marginTop: '4px', fontSize: '12px', lineHeight: 1.6, fontWeight: 400, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: 'var(--text-primary)' }}>
-      <b>Feedback:</b> {text}
+      {range && <div><b>Incident:</b> {range} in the recording</div>}
+      {language && <div><b>Language used:</b> {language}</div>}
+      {feedback && <div><b>Feedback:</b> {feedback}</div>}
     </div>
   )
 }

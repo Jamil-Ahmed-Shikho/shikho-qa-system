@@ -21,6 +21,8 @@
 // stored.
 // ============================================================
 
+import { formatClock, parseClock } from './incident-time'
+
 export const ROOT_CAUSES = ['skill', 'knowledge', 'process', 'attitude'] as const
 export type RootCause = (typeof ROOT_CAUSES)[number]
 
@@ -63,7 +65,7 @@ export interface ScorecardRubric {
  * Feedback text limits, in characters. Kept in step with the database
  * (schema_012/013: write_audit_results and the table constraints).
  */
-export const FEEDBACK_LIMITS = { parameter: 500, fatal: 1000, overall: 2000 } as const
+export const FEEDBACK_LIMITS = { parameter: 500, fatal: 1000, overall: 2000, language: 300 } as const
 
 /**
  * Feedback is stored trimmed. "Trimmed" means spaces, tabs and line breaks —
@@ -88,12 +90,32 @@ export interface ParameterMark {
   feedback?: string
 }
 
+/**
+ * A fatal's position in the recording, as the raw "m:ss" text shown in the
+ * input (either typed, or filled in by the "Mark" button from the player's
+ * current playback position). '' = not filled in. Parsed to seconds only at
+ * the MarksPayload boundary (toPayload/marksFromPayload) via parseClock —
+ * see src/lib/audits/incident-time.ts.
+ */
+export interface IncidentRangeInput {
+  start: string
+  end: string
+}
+
 export interface Marks {
   parameters: Record<string, ParameterMark>
   /** ids of the fatal errors ticked */
   fatals: string[]
   /** fatal error id -> feedback. REQUIRED to submit for every ticked fatal. */
   fatalFeedback: Record<string, string>
+  /**
+   * fatal error id -> where the incident sits in the recording. REQUIRED to
+   * submit for every ticked fatal, but only when the call actually has a
+   * recording to mark (schema_122) — a chat/complaint audit has nothing to mark.
+   */
+  fatalIncident: Record<string, IncidentRangeInput>
+  /** fatal error id -> the exact words/phrase the agent used. REQUIRED to submit for every ticked fatal. */
+  fatalLanguageUsed: Record<string, string>
   /** An optional coaching summary — required once a Special Check campaign is attached. */
   overallFeedback: string
   /**
@@ -120,6 +142,9 @@ export type IssueKind =
   | 'pass_with_feedback'
   | 'fail_without_feedback'
   | 'fatal_without_feedback'
+  | 'fatal_without_language'
+  | 'fatal_without_incident_range'
+  | 'fatal_incident_range_invalid'
   | 'feedback_too_long'
   | 'special_check_unanswered'
   | 'overall_feedback_required'
@@ -159,7 +184,7 @@ function round2(v: number): number {
 }
 
 export function emptyMarks(): Marks {
-  return { parameters: {}, fatals: [], fatalFeedback: {}, overallFeedback: '', campaigns: {} }
+  return { parameters: {}, fatals: [], fatalFeedback: {}, fatalIncident: {}, fatalLanguageUsed: {}, overallFeedback: '', campaigns: {} }
 }
 
 export function scoreAudit(
@@ -168,6 +193,8 @@ export function scoreAudit(
   passMark: number | null,
   /** The Special Check campaigns on offer / attached (empty when there are none). They add issues, never points. */
   special: SpecialCampaignDef[] = [],
+  /** Whether this call has a recording to mark an incident time range on (schema_122) — false for a chat/complaint audit, or a call with none. */
+  hasRecording = false,
 ): ScoreResult {
   const issues: Issue[] = []
   let earned = 0
@@ -239,7 +266,9 @@ export function scoreAudit(
   const fatalIds = new Set(marks.fatals)
   const ticked = rubric.fatals.filter((f) => fatalIds.has(f.id))
 
-  // Every ticked fatal error (Critical or Major) needs its own feedback.
+  // Every ticked fatal error (Critical or Major) needs its own feedback, the
+  // exact language the agent used, and — when this call has a recording —
+  // where in it the incident happened (schema_122).
   for (const f of ticked) {
     const feedback = normalizeFeedback(marks.fatalFeedback[f.id])
     const label = f.description.length > 60 ? `${f.description.slice(0, 57)}…` : f.description
@@ -247,6 +276,28 @@ export function scoreAudit(
       issues.push({ kind: 'fatal_without_feedback', fatalId: f.id, message: `The ${f.severity} fatal error "${label}" is ticked — write feedback for it.` })
     } else if (feedbackLength(feedback) > FEEDBACK_LIMITS.fatal) {
       issues.push({ kind: 'feedback_too_long', fatalId: f.id, message: `The feedback on the fatal error "${label}" is longer than ${FEEDBACK_LIMITS.fatal} characters.` })
+    }
+
+    const language = normalizeFeedback(marks.fatalLanguageUsed[f.id])
+    if (language === '') {
+      issues.push({ kind: 'fatal_without_language', fatalId: f.id, message: `The ${f.severity} fatal error "${label}" is ticked — write down the exact language used.` })
+    } else if (feedbackLength(language) > FEEDBACK_LIMITS.language) {
+      issues.push({ kind: 'feedback_too_long', fatalId: f.id, message: `The language used on the fatal error "${label}" is longer than ${FEEDBACK_LIMITS.language} characters.` })
+    }
+
+    if (hasRecording) {
+      const range = marks.fatalIncident[f.id]
+      const startText = (range?.start ?? '').trim()
+      const endText = (range?.end ?? '').trim()
+      if (startText === '' || endText === '') {
+        issues.push({ kind: 'fatal_without_incident_range', fatalId: f.id, message: `The ${f.severity} fatal error "${label}" is ticked — mark where it happens in the recording.` })
+      } else {
+        const start = parseClock(startText)
+        const end = parseClock(endText)
+        if (start === null || end === null || end <= start) {
+          issues.push({ kind: 'fatal_incident_range_invalid', fatalId: f.id, message: `The incident time range on "${label}" isn't valid — use m:ss, with the end after the start.` })
+        }
+      }
     }
   }
   const criticalFatalIds = ticked.filter((f) => f.severity === 'critical').map((f) => f.id)
@@ -294,8 +345,18 @@ export interface MarksPayload {
   /** `feedback` is only ever set on a failed parameter; null otherwise. */
   results: { parameter_id: string; passed: boolean; feedback: string | null }[]
   ticks: { parameter_id: string; error_attribute_id: string; root_cause_category: RootCause | null }[]
-  /** Each ticked fatal error with its feedback (required to submit; null while a draft hasn't written it yet). */
-  fatals: { fatal_parameter_id: string; feedback: string | null }[]
+  /**
+   * Each ticked fatal error with its feedback, incident time range and the
+   * language used (all required to submit; null while a draft hasn't
+   * written them yet — schema_122). The time range is both-or-neither.
+   */
+  fatals: {
+    fatal_parameter_id: string
+    feedback: string | null
+    incident_start_seconds: number | null
+    incident_end_seconds: number | null
+    language_used: string | null
+  }[]
   /** Optional (required once a campaign is attached); trimmed; '' when not written. */
   overall_feedback: string
   /**
@@ -334,7 +395,16 @@ export function toPayload(rubric: ScorecardRubric, marks: Marks, special: Specia
   const validFatal = new Set(rubric.fatals.map((f) => f.id))
   const fatals = [...new Set(marks.fatals)]
     .filter((id) => validFatal.has(id))
-    .map((id) => ({ fatal_parameter_id: id, feedback: normalizeFeedback(marks.fatalFeedback[id]) || null }))
+    .map((id) => {
+      const range = marks.fatalIncident[id]
+      return {
+        fatal_parameter_id: id,
+        feedback: normalizeFeedback(marks.fatalFeedback[id]) || null,
+        incident_start_seconds: range ? parseClock(range.start) : null,
+        incident_end_seconds: range ? parseClock(range.end) : null,
+        language_used: normalizeFeedback(marks.fatalLanguageUsed[id]) || null,
+      }
+    })
   return { results, ticks, fatals, overall_feedback: normalizeFeedback(marks.overallFeedback), campaigns: campaignsPayload(marks, special) }
 }
 
@@ -368,12 +438,31 @@ export function marksFromPayload(payload: MarksPayload): Marks {
     if (p) p.ticks[t.error_attribute_id] = t.root_cause_category
   }
   const fatalFeedback: Marks['fatalFeedback'] = {}
-  for (const f of payload.fatals) if (f.feedback) fatalFeedback[f.fatal_parameter_id] = f.feedback
+  const fatalIncident: Marks['fatalIncident'] = {}
+  const fatalLanguageUsed: Marks['fatalLanguageUsed'] = {}
+  for (const f of payload.fatals) {
+    if (f.feedback) fatalFeedback[f.fatal_parameter_id] = f.feedback
+    if (f.language_used) fatalLanguageUsed[f.fatal_parameter_id] = f.language_used
+    if (f.incident_start_seconds !== null || f.incident_end_seconds !== null) {
+      fatalIncident[f.fatal_parameter_id] = {
+        start: f.incident_start_seconds !== null ? formatClock(f.incident_start_seconds) : '',
+        end: f.incident_end_seconds !== null ? formatClock(f.incident_end_seconds) : '',
+      }
+    }
+  }
   const campaigns: Marks['campaigns'] = {}
   for (const c of payload.campaigns ?? []) {
     campaigns[c.campaign_id] = Object.fromEntries(c.answers.map((a) => [a.check_type_id, a.value_id]))
   }
-  return { parameters, fatals: payload.fatals.map((f) => f.fatal_parameter_id), fatalFeedback, overallFeedback: payload.overall_feedback ?? '', campaigns }
+  return {
+    parameters,
+    fatals: payload.fatals.map((f) => f.fatal_parameter_id),
+    fatalFeedback,
+    fatalIncident,
+    fatalLanguageUsed,
+    overallFeedback: payload.overall_feedback ?? '',
+    campaigns,
+  }
 }
 
 // ── Validating what arrives from the browser ─────────────────
@@ -437,7 +526,29 @@ export function parsePayload(input: unknown): { ok: true; payload: MarksPayload 
     if (x.feedback !== undefined && x.feedback !== null && typeof x.feedback !== 'string') return bad('Malformed fatal error feedback.')
     const feedback = normalizeFeedback(x.feedback as string | null | undefined)
     if (feedbackLength(feedback) > FEEDBACK_LIMITS.fatal) return bad(`Feedback on a fatal error is too long (the limit is ${FEEDBACK_LIMITS.fatal} characters).`)
-    out.fatals.push({ fatal_parameter_id: x.fatal_parameter_id, feedback: feedback || null })
+
+    if (x.language_used !== undefined && x.language_used !== null && typeof x.language_used !== 'string') return bad('Malformed fatal error language.')
+    const languageUsed = normalizeFeedback(x.language_used as string | null | undefined)
+    if (feedbackLength(languageUsed) > FEEDBACK_LIMITS.language) return bad(`The language used on a fatal error is too long (the limit is ${FEEDBACK_LIMITS.language} characters).`)
+
+    const startRaw = x.incident_start_seconds
+    const endRaw = x.incident_end_seconds
+    if (startRaw !== undefined && startRaw !== null && typeof startRaw !== 'number') return bad('Malformed incident start time.')
+    if (endRaw !== undefined && endRaw !== null && typeof endRaw !== 'number') return bad('Malformed incident end time.')
+    const start = (startRaw ?? null) as number | null
+    const end = (endRaw ?? null) as number | null
+    if ((start === null) !== (end === null)) return bad('An incident time range needs both a start and an end.')
+    if (start !== null && end !== null && (start < 0 || !Number.isFinite(start) || !Number.isFinite(end) || end <= start)) {
+      return bad('An incident time range needs the end after the start.')
+    }
+
+    out.fatals.push({
+      fatal_parameter_id: x.fatal_parameter_id,
+      feedback: feedback || null,
+      incident_start_seconds: start,
+      incident_end_seconds: end,
+      language_used: languageUsed || null,
+    })
   }
   return { ok: true, payload: out }
 }

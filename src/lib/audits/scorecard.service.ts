@@ -73,7 +73,7 @@ export async function loadScorecard(
       .from('audit_parameter_results')
       .select('parameter_id, passed, feedback, audit_error_ticks(error_attribute_id, root_cause_category)')
       .eq('audit_id', auditId),
-    supabase.from('audit_fatal_results').select('fatal_parameter_id, feedback').eq('audit_id', auditId),
+    supabase.from('audit_fatal_results').select('fatal_parameter_id, feedback, incident_start_seconds, incident_end_seconds, language_used').eq('audit_id', auditId),
     supabase
       .from('status_thresholds')
       .select('rubric_id, yellow_min')
@@ -115,7 +115,13 @@ export async function loadScorecard(
       saved.ticks.push({ parameter_id: r.parameter_id, error_attribute_id: t.error_attribute_id, root_cause_category: t.root_cause_category })
     }
   }
-  saved.fatals = (fatalRows ?? []).map((f) => ({ fatal_parameter_id: f.fatal_parameter_id, feedback: f.feedback ?? null }))
+  saved.fatals = (fatalRows ?? []).map((f) => ({
+    fatal_parameter_id: f.fatal_parameter_id,
+    feedback: f.feedback ?? null,
+    incident_start_seconds: f.incident_start_seconds ?? null,
+    incident_end_seconds: f.incident_end_seconds ?? null,
+    language_used: f.language_used ?? null,
+  }))
 
   // This rubric's own mark wins over the org-wide default.
   const own = thresholds?.find((t) => t.rubric_id === rubricId)

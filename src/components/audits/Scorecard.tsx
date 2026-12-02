@@ -7,6 +7,7 @@ import { VoiceInputButton } from '@/components/common/VoiceInputButton'
 import { setUnsaved } from '@/lib/ui/unsaved'
 import { SpecialChecks } from './SpecialChecks'
 import type { SpecialCampaign } from '@/lib/campaigns/special'
+import { formatClock } from '@/lib/audits/incident-time'
 import {
   FEEDBACK_LIMITS,
   ROOT_CAUSES,
@@ -14,6 +15,7 @@ import {
   marksFromPayload,
   scoreAudit,
   toPayload,
+  type IncidentRangeInput,
   type Issue,
   type Marks,
   type MarksPayload,
@@ -38,6 +40,7 @@ export function Scorecard({
   passMark,
   special,
   agentTeam,
+  hasRecording,
 }: {
   auditId: string
   rubric: ScorecardRubric
@@ -46,6 +49,8 @@ export function Scorecard({
   /** Special Check campaigns the auditor can pick for this agent, plus any already attached. */
   special: SpecialCampaign[]
   agentTeam: string | null
+  /** Whether this call has a recording to mark an incident time range on (schema_122). */
+  hasRecording: boolean
 }) {
   const router = useRouter()
   const [marks, setMarks] = useState<Marks>(() => marksFromPayload(savedPayload))
@@ -59,7 +64,7 @@ export function Scorecard({
   const [saving, startSave] = useTransition()
   const [submitting, startSubmit] = useTransition()
 
-  const score = useMemo(() => scoreAudit(rubric, marks, passMark, special), [rubric, marks, passMark, special])
+  const score = useMemo(() => scoreAudit(rubric, marks, passMark, special, hasRecording), [rubric, marks, passMark, special, hasRecording])
   const payload = useMemo(() => toPayload(rubric, marks, special), [rubric, marks, special])
   const specialAttached = Object.keys(marks.campaigns).length
   const dirty = JSON.stringify(payload) !== lastSaved
@@ -144,13 +149,21 @@ export function Scorecard({
   }
 
   function toggleFatal(id: string) {
-    if (marks.fatals.includes(id) && (marks.fatalFeedback[id] ?? '').trim() !== '') {
-      if (!confirm('Unticking this fatal error clears the feedback you wrote for it. Continue?')) return
+    const range = marks.fatalIncident[id]
+    const lost = [
+      (marks.fatalFeedback[id] ?? '').trim() !== '' && 'the feedback',
+      (marks.fatalLanguageUsed[id] ?? '').trim() !== '' && 'the language used',
+      !!range && (range.start.trim() !== '' || range.end.trim() !== '') && 'the incident time',
+    ].filter(Boolean)
+    if (marks.fatals.includes(id) && lost.length > 0) {
+      if (!confirm(`Unticking this fatal error clears ${lost.join(', ')} you entered for it. Continue?`)) return
     }
     setMarks((m) => {
       if (!m.fatals.includes(id)) return { ...m, fatals: [...m.fatals, id] }
-      const { [id]: _dropped, ...rest } = m.fatalFeedback
-      return { ...m, fatals: m.fatals.filter((x) => x !== id), fatalFeedback: rest }
+      const { [id]: _f, ...restFeedback } = m.fatalFeedback
+      const { [id]: _l, ...restLanguage } = m.fatalLanguageUsed
+      const { [id]: _r, ...restIncident } = m.fatalIncident
+      return { ...m, fatals: m.fatals.filter((x) => x !== id), fatalFeedback: restFeedback, fatalLanguageUsed: restLanguage, fatalIncident: restIncident }
     })
   }
   function setFatalFeedback(id: string, text: string) {
@@ -160,6 +173,32 @@ export function Scorecard({
     setMarks((m) => (m.fatals.includes(id)
       ? { ...m, fatalFeedback: { ...m.fatalFeedback, [id]: appendText(m.fatalFeedback[id] ?? '', spoken, FEEDBACK_LIMITS.fatal) } }
       : m))
+  }
+  function setFatalLanguageUsed(id: string, text: string) {
+    setMarks((m) => (m.fatals.includes(id) ? { ...m, fatalLanguageUsed: { ...m.fatalLanguageUsed, [id]: text } } : m))
+  }
+  function appendFatalLanguageUsed(id: string, spoken: string) {
+    setMarks((m) => (m.fatals.includes(id)
+      ? { ...m, fatalLanguageUsed: { ...m.fatalLanguageUsed, [id]: appendText(m.fatalLanguageUsed[id] ?? '', spoken, FEEDBACK_LIMITS.language) } }
+      : m))
+  }
+  function setFatalIncidentText(id: string, field: 'start' | 'end', text: string) {
+    setMarks((m) => {
+      if (!m.fatals.includes(id)) return m
+      const cur = m.fatalIncident[id] ?? { start: '', end: '' }
+      return { ...m, fatalIncident: { ...m.fatalIncident, [id]: { ...cur, [field]: text } } }
+    })
+  }
+  // Reads the recording player's current playback position (RecordingPlayer.tsx
+  // gives its <audio> element the fixed id "qa-recording-player") instead of
+  // making QA type and do the mm:ss math themselves.
+  function markFatalTime(id: string, field: 'start' | 'end') {
+    const el = document.getElementById('qa-recording-player') as HTMLAudioElement | null
+    if (!el) {
+      alert('Open the recording above and start playing it, then try Mark again.')
+      return
+    }
+    setFatalIncidentText(id, field, formatClock(el.currentTime))
   }
 
   // ── Special Checks (never part of the score) ──────────────
@@ -324,11 +363,24 @@ export function Scorecard({
         <p style={{ margin: '0 0 14px', fontSize: '13px', color: 'var(--text-muted)' }}>
           Scored separately from the parameters above. Any <b style={{ color: 'var(--alert)' }}>Critical</b> ticked
           sets the whole audit to 0%. A <b style={{ color: 'var(--text-primary)' }}>Major</b> is recorded but doesn&apos;t change the score.
-          Every fatal error you tick needs feedback explaining it.
+          Every fatal error you tick needs feedback, the exact language used
+          {hasRecording && <>, and where it happens in the recording</>}.
         </p>
         {rubric.fatals.length === 0 && <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>This rubric has no fatal errors defined.</p>}
-        <FatalGroup title="Critical" color="var(--alert)" items={critical} ticked={marks.fatals} feedback={marks.fatalFeedback} onToggle={toggleFatal} onFeedback={setFatalFeedback} onSpoken={appendFatalFeedback} />
-        <FatalGroup title="Major" color="var(--highlight)" items={major} ticked={marks.fatals} feedback={marks.fatalFeedback} onToggle={toggleFatal} onFeedback={setFatalFeedback} onSpoken={appendFatalFeedback} />
+        <FatalGroup
+          title="Critical" color="var(--alert)" items={critical} ticked={marks.fatals}
+          feedback={marks.fatalFeedback} language={marks.fatalLanguageUsed} incident={marks.fatalIncident} hasRecording={hasRecording}
+          onToggle={toggleFatal} onFeedback={setFatalFeedback} onSpoken={appendFatalFeedback}
+          onLanguage={setFatalLanguageUsed} onLanguageSpoken={appendFatalLanguageUsed}
+          onIncidentChange={setFatalIncidentText} onMarkTime={markFatalTime}
+        />
+        <FatalGroup
+          title="Major" color="var(--highlight)" items={major} ticked={marks.fatals}
+          feedback={marks.fatalFeedback} language={marks.fatalLanguageUsed} incident={marks.fatalIncident} hasRecording={hasRecording}
+          onToggle={toggleFatal} onFeedback={setFatalFeedback} onSpoken={appendFatalFeedback}
+          onLanguage={setFatalLanguageUsed} onLanguageSpoken={appendFatalLanguageUsed}
+          onIncidentChange={setFatalIncidentText} onMarkTime={markFatalTime}
+        />
       </section>
 
       {/* ── special check (optional) ── */}
@@ -586,16 +638,25 @@ function FeedbackField({
 }
 
 function FatalGroup({
-  title, color, items, ticked, feedback, onToggle, onFeedback, onSpoken,
+  title, color, items, ticked, feedback, language, incident, hasRecording,
+  onToggle, onFeedback, onSpoken, onLanguage, onLanguageSpoken, onIncidentChange, onMarkTime,
 }: {
   title: string
   color: string
   items: { id: string; description: string }[]
   ticked: string[]
   feedback: Record<string, string>
+  language: Record<string, string>
+  incident: Record<string, IncidentRangeInput>
+  /** Whether this call has a recording to mark an incident time range on (schema_122). */
+  hasRecording: boolean
   onToggle: (id: string) => void
   onFeedback: (id: string, text: string) => void
   onSpoken: (id: string, text: string) => void
+  onLanguage: (id: string, text: string) => void
+  onLanguageSpoken: (id: string, text: string) => void
+  onIncidentChange: (id: string, field: 'start' | 'end', text: string) => void
+  onMarkTime: (id: string, field: 'start' | 'end') => void
 }) {
   if (items.length === 0) return null
   return (
@@ -607,6 +668,8 @@ function FatalGroup({
         {items.map((f) => {
           const on = ticked.includes(f.id)
           const text = feedback[f.id] ?? ''
+          const languageText = language[f.id] ?? ''
+          const range = incident[f.id] ?? { start: '', end: '' }
           return (
             <div key={f.id} id={`fatal-${f.id}`} style={{ scrollMarginTop: '110px' }}>
               <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '13px', cursor: 'pointer', lineHeight: 1.5 }}>
@@ -624,10 +687,57 @@ function FatalGroup({
                     value={text}
                     max={FEEDBACK_LIMITS.fatal}
                     minHeight={80}
-                    placeholder="What happened, and where in the call? A quote or timestamp helps."
+                    placeholder="What happened? A quote or timestamp helps."
                     onChange={(t) => onFeedback(f.id, t)}
                     onSpoken={(t) => onSpoken(f.id, t)}
                   />
+
+                  <div style={{ marginTop: '10px' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                      Language used <span style={{ color: 'var(--alert)' }} title="Required to submit">*</span>
+                      {languageText.trim() === '' && <span style={{ color: 'var(--alert)' }}> — required</span>}
+                    </div>
+                    <FeedbackField
+                      label={`Language used on the fatal error: ${f.description}`}
+                      value={languageText}
+                      max={FEEDBACK_LIMITS.language}
+                      minHeight={56}
+                      placeholder="The exact words or phrase the agent used."
+                      onChange={(t) => onLanguage(f.id, t)}
+                      onSpoken={(t) => onLanguageSpoken(f.id, t)}
+                    />
+                  </div>
+
+                  {hasRecording && (
+                    <div style={{ marginTop: '10px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                        Incident time in the recording <span style={{ color: 'var(--alert)' }} title="Required to submit">*</span>
+                        {(range.start.trim() === '' || range.end.trim() === '') && <span style={{ color: 'var(--alert)' }}> — required</span>}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <input
+                          aria-label={`Incident start time on the fatal error: ${f.description}`}
+                          value={range.start}
+                          onChange={(e) => onIncidentChange(f.id, 'start', e.target.value)}
+                          placeholder="e.g. 3:35"
+                          style={timeInput}
+                        />
+                        <button type="button" onClick={() => onMarkTime(f.id, 'start')} style={markBtn}>⏱ Mark start</button>
+                        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>to</span>
+                        <input
+                          aria-label={`Incident end time on the fatal error: ${f.description}`}
+                          value={range.end}
+                          onChange={(e) => onIncidentChange(f.id, 'end', e.target.value)}
+                          placeholder="e.g. 6:35"
+                          style={timeInput}
+                        />
+                        <button type="button" onClick={() => onMarkTime(f.id, 'end')} style={markBtn}>⏱ Mark end</button>
+                      </div>
+                      <p style={{ margin: '6px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
+                        Play the recording above, then click Mark at the right moment — or type the time directly.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -651,6 +761,14 @@ const btn: React.CSSProperties = {
   border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
 }
 const btnOff: React.CSSProperties = { opacity: 0.45, cursor: 'not-allowed' }
+const timeInput: React.CSSProperties = {
+  width: '90px', padding: '6px 8px', fontSize: '13px', fontFamily: 'inherit', color: 'var(--text-primary)',
+  background: 'var(--surface-2)', borderStyle: 'solid', borderWidth: '1px', borderColor: 'var(--border-strong)', borderRadius: 'var(--radius-sm)',
+}
+const markBtn: React.CSSProperties = {
+  padding: '6px 12px', fontSize: '12px', fontWeight: 600, color: 'var(--brand)', background: 'var(--brand-light)',
+  border: 'none', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+}
 const seg: React.CSSProperties = {
   padding: '7px 20px', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', background: 'var(--surface-2)',
   borderStyle: 'solid', borderWidth: '1px', borderColor: 'var(--border-strong)', borderRadius: 'var(--radius-sm)', cursor: 'pointer',

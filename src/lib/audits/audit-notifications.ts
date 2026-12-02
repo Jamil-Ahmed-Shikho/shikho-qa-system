@@ -28,6 +28,11 @@ export interface FatalRow {
   description: string
   severity: 'critical' | 'major'
   feedback: string | null
+  /** Where the incident sits in the recording, in whole seconds (schema_122) — null when not marked (e.g. a chat/complaint audit). */
+  incidentStartSeconds: number | null
+  incidentEndSeconds: number | null
+  /** The exact words/phrase the agent used (schema_122). */
+  languageUsed: string | null
 }
 
 export interface AuditEmailData {
@@ -186,7 +191,7 @@ export async function loadAuditEmailData(auditId: string): Promise<AuditEmailDat
       .eq('audit_id', auditId),
     supabase
       .from('audit_fatal_results')
-      .select('severity, feedback, fatal_parameters(description)')
+      .select('severity, feedback, incident_start_seconds, incident_end_seconds, language_used, fatal_parameters(description)')
       .eq('audit_id', auditId),
   ])
   if (paramsRes.error) throw new Error(`Could not load parameter results for email: ${paramsRes.error.message}`)
@@ -207,7 +212,14 @@ export async function loadAuditEmailData(auditId: string): Promise<AuditEmailDat
 
   const fatals: FatalRow[] = (fatalsRes.data ?? []).map((r) => {
     const f = one(r.fatal_parameters as OneOrMany<{ description: string }>)
-    return { description: f?.description ?? 'Unknown fatal', severity: r.severity as 'critical' | 'major', feedback: r.feedback }
+    return {
+      description: f?.description ?? 'Unknown fatal',
+      severity: r.severity as 'critical' | 'major',
+      feedback: r.feedback,
+      incidentStartSeconds: r.incident_start_seconds,
+      incidentEndSeconds: r.incident_end_seconds,
+      languageUsed: r.language_used,
+    }
   })
 
   return {

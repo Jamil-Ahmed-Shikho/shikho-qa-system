@@ -24,6 +24,7 @@
 import { BRAND, emailShell, escapeHtml, type EmailAccent } from '@/lib/users/mailer'
 import { formatDhakaDateTime } from '@/lib/dates/format'
 import { crmLeadUrl } from '@/lib/crm/lead-id-parser'
+import { formatIncidentRange } from './incident-time'
 import { isLikelyUrl, itemReferenceLabel } from './item-reference'
 import { signAuditViewToken } from './view-tracking'
 import type { AuditEmailData } from './audit-notifications'
@@ -233,13 +234,16 @@ export function auditResultHtml(d: AuditEmailData): string {
   const fatalsHtml = d.fatals.length
     ? `<h3 style="margin:4px 0 10px;font-size:14px;font-weight:700;color:${ALERT}">Fatal errors</h3>` +
       d.fatals
-        .map(
-          (f) => `<div style="background:#FDEBEE;border:1px solid ${ALERT};border-radius:10px;padding:12px 16px;margin-bottom:8px">
+        .map((f) => {
+          const range = formatIncidentRange(f.incidentStartSeconds, f.incidentEndSeconds)
+          return `<div style="background:#FDEBEE;border:1px solid ${ALERT};border-radius:10px;padding:12px 16px;margin-bottom:8px">
             <div style="font-size:12px;font-weight:700;color:${ALERT};text-transform:uppercase;letter-spacing:.03em">${f.severity}</div>
             <div style="font-size:13px;font-weight:600;margin:4px 0 2px">${escapeHtml(f.description)}</div>
+            ${range ? `<div style="font-size:12.5px;color:#5A5F76"><b>Incident:</b> ${escapeHtml(range)} in the recording — this is where to listen</div>` : ''}
+            ${f.languageUsed ? `<div style="font-size:12.5px;color:#5A5F76"><b>Language used:</b> ${escapeHtml(f.languageUsed)}</div>` : ''}
             ${f.feedback ? `<div style="font-size:12.5px;color:#5A5F76">${escapeHtml(f.feedback)}</div>` : ''}
           </div>`
-        )
+        })
         .join('') + '<div style="margin-bottom:10px"></div>'
     : ''
 
@@ -293,7 +297,13 @@ export function auditResultText(d: AuditEmailData): string {
   ]
   if (d.fatals.length) {
     lines.push('FATAL ERRORS')
-    for (const f of d.fatals) lines.push(`  [${f.severity.toUpperCase()}] ${f.description}${f.feedback ? ` — ${f.feedback}` : ''}`)
+    for (const f of d.fatals) {
+      const range = formatIncidentRange(f.incidentStartSeconds, f.incidentEndSeconds)
+      lines.push(`  [${f.severity.toUpperCase()}] ${f.description}`)
+      if (range) lines.push(`    Incident: ${range} in the recording`)
+      if (f.languageUsed) lines.push(`    Language used: ${f.languageUsed}`)
+      if (f.feedback) lines.push(`    ${f.feedback}`)
+    }
     lines.push('')
   }
   if (d.auditType === 'call') {

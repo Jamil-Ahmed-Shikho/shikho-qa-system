@@ -357,6 +357,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
           passMark={scorecard.passMark}
           special={scorecard.special}
           agentTeam={agent?.team_name ?? null}
+          hasRecording={!!recording}
         />
       ) : (
         <div style={{
