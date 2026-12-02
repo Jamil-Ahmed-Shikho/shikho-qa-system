@@ -275,7 +275,10 @@ export function auditResultHtml(d: AuditEmailData): string {
     </div>
     <p style="margin:14px 0 0;font-size:12.5px;color:${MUTED};text-align:center">Want to request a review, or see more in the portal? <a href="${escapeHtml(trackedResultUrl(d.auditId))}" style="color:${INDIGO};font-weight:600;text-decoration:underline">Open it here →</a></p>`
 
-  return emailShell('New audit result', `${resultLabel(d)} · ${d.agentTeamName ?? 'Shikho'}`, scoreAccent(d), body, 580)
+  // No logo on this one, per Jamil's explicit request (2026-12-02) — every other email
+  // (welcome, briefings, calibration, PIP) keeps emailShell's default wordmark; this is the
+  // one deliberate exception, not a change to the shared shell's default behaviour.
+  return emailShell('New audit result', `${resultLabel(d)} · ${d.agentTeamName ?? 'Shikho'}`, scoreAccent(d), body, 580, false)
 }
 
 export function auditResultText(d: AuditEmailData): string {

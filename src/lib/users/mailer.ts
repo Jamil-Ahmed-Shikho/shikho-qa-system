@@ -81,10 +81,17 @@ const FONT = `'Poppins','Hind Siliguri',Arial,sans-serif`
 // throughout (no CSS flexbox/grid, no <style> block) for Outlook/Gmail compatibility.
 // appUrl must be an absolute, publicly reachable URL (NEXT_PUBLIC_APP_URL) since the
 // recipient's mail client — never this server — fetches the logo image.
-export function emailShell(title: string, subtitle: string | null, accent: EmailAccent, body: string, width = 480): string {
+export function emailShell(
+  title: string,
+  subtitle: string | null,
+  accent: EmailAccent,
+  body: string,
+  width = 480,
+  showLogo = true
+): string {
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')
   const color = ACCENT_COLOR[accent]
-  const logo = appUrl
+  const logo = showLogo && appUrl
     ? `<img src="${appUrl}/shikho-logo.png" alt="Shikho" width="30" height="30" style="display:block;border:0;margin:0 auto 8px" />`
     : ''
   return `<!doctype html>
@@ -92,9 +99,7 @@ export function emailShell(title: string, subtitle: string | null, accent: Email
 <body style="margin:0;padding:24px 0;background:${BRAND.surface};font-family:${FONT}">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">
     <table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" style="width:${width}px;max-width:100%">
-      <tr><td align="center" style="padding-bottom:4px">
-        ${logo}
-      </td></tr>
+      ${logo ? `<tr><td align="center" style="padding-bottom:4px">${logo}</td></tr>` : ''}
       <tr><td style="background:${color};border-radius:16px 16px 0 0;padding:20px 32px">
         <div style="color:#fff;font-size:19px;font-weight:700;font-family:${FONT};line-height:1.3">${title}</div>
         ${subtitle ? `<div style="color:#fff;margin-top:4px;font-size:13px;font-weight:400;line-height:1.4">${subtitle}</div>` : ''}
