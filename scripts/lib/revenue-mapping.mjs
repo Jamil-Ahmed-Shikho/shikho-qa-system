@@ -52,6 +52,9 @@ export function mapEventToRow(event, agentId, now = () => new Date().toISOString
       lead_owner_crm_id: leadOwnerId,
       revenue_amount: amount,
       course_name: customField(event, 'cf_course_name') || null,
+      // schema_124: full/installment/quarter/remaining/backlog, as observed live —
+      // not an exhaustive/enforced list, see that migration's own comment.
+      purchase_type: customField(event, 'cf_purchase_type') || null,
       crm_lead_prospect_id: event.lead_prospect_id ? String(event.lead_prospect_id) : null,
       purchase_created_at: crmTimestamp(event.created_at),
       crm_updated_at: crmTimestamp(event.updated_at),

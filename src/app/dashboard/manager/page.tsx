@@ -50,6 +50,9 @@ export default async function ManagerDashboardPage({
           <Link href="/reports/repeat-mistakes" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
             Repeat-Mistake Report →
           </Link>
+          <Link href="/reports/course-sales" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
+            Course-wise Sales Report →
+          </Link>
           <Link href="/reports/qa-rubric-trends" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
             Rubric Fail Trends →
           </Link>

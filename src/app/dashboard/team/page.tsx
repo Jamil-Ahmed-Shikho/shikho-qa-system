@@ -54,6 +54,11 @@ export default async function TeamDashboardPage({ searchParams }: { searchParams
         description="Agents on your team whose audits show the same rubric parameter failing repeatedly."
       />
       <NavCard
+        href="/reports/course-sales"
+        title="Course-wise Sales Report"
+        description="Which courses your team is selling, by purchase type."
+      />
+      <NavCard
         href="/reports/qa-rubric-trends"
         title="Rubric Fail Trends"
         description="Which rubric parameters your team is failing most, by skill area, and whether it's improving."

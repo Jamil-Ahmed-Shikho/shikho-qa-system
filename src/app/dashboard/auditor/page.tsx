@@ -44,6 +44,11 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
           description="Agents whose audits show the same rubric parameter failing repeatedly — company-wide, not just your own."
         />
         <NavCard
+          href="/reports/course-sales"
+          title="Course-wise Sales Report"
+          description="Which courses are selling, by purchase type and team — your own agents, or everyone."
+        />
+        <NavCard
           href="/reports/qa-auditor-ranking"
           title="Auditor's Impact Report"
           description="Your own weighted Impact Score — audit, coaching, sales growth, vintage revenue targets, Red/Yellow and Zero-Seller recovery — or everyone's."

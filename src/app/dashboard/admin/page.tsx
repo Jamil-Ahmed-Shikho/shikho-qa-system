@@ -94,6 +94,7 @@ export default async function AdminDashboardPage() {
 
       {/* 5. Reports, Analysis & TNI */}
       <DashboardSection title="Reports, Analysis & TNI" icon="ti-chart-bar" description="Deeper dives and training-needs patterns.">
+        <NavCard href="/reports/course-sales" icon="ti-school" title="Course-wise Sales Report" />
         <NavCard href="/reports/repeat-mistakes" icon="ti-repeat" title="Repeat-Mistake Report" />
         <NavCard href="/reports/qa-rubric-trends" icon="ti-chart-line" title="Rubric Fail Trends" />
         <NavCard href="/reports/call-duration" icon="ti-clock" title="Call Duration Audit Coverage" />
