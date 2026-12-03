@@ -38,7 +38,7 @@ const SCHEDULER_ROLES = ['qa_auditor', 'qa_manager', 'super_admin'] as const
 export async function requireScheduler(): Promise<AuthUser> {
   const user = await getAuthUser()
   if (!user || !(SCHEDULER_ROLES as readonly string[]).includes(user.role)) {
-    throw new Error('Only QA Auditor, QA Manager or Super Admin can schedule a coaching session.')
+    throw new Error('Only Sales Coach, Deputy Manager or Super Admin can schedule a coaching session.')
   }
   return user
 }

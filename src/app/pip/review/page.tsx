@@ -24,8 +24,8 @@ export default async function PipReviewListPage() {
       <BackLink href="/dashboard" label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>PIP cycles — review</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '680px' }}>
-        Before QA publishes a cycle's final list, you can request that one of your own people be excluded, or
-        request that someone not currently listed be included — with a reason either way. QA Manager or Super
+        Before Sales Excellence publishes a cycle's final list, you can request that one of your own people be excluded, or
+        request that someone not currently listed be included — with a reason either way. The Deputy Manager or Super
         Admin decides each request.
       </p>
 

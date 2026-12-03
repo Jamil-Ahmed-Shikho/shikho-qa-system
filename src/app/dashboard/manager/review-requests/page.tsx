@@ -23,7 +23,7 @@ export default async function ManagerReviewRequestsPage() {
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Request a Review</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '640px' }}>
         Audits submitted in the last 7 days for agents in your chain. If you think one is wrong, you can request a
-        review on the agent&apos;s behalf — no need for them to file it themselves. It goes straight to QA Manager.
+        review on the agent&apos;s behalf — no need for them to file it themselves. It goes straight to the Deputy Manager.
       </p>
 
       {failure ? (

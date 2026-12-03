@@ -50,7 +50,7 @@ export function CallDurationChart({ rows }: { rows: CallDurationRow[] }) {
  *  company-wide Total row at the bottom. Same shape as DailyActivityTable (qa-ranking). */
 export function CallDurationTable({ rows }: { rows: CallDurationRow[] }) {
   if (rows.length === 0) {
-    return <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No active QA Auditors on record yet.</p>
+    return <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No active Sales Coaches on record yet.</p>
   }
   const slabs = slabList(rows)
   const byAuditor = new Map<string, CallDurationRow[]>()

@@ -90,7 +90,7 @@ export async function generateAuditExportWorkbook(
   const help = workbook.addWorksheet('About this export')
   help.getColumn(1).width = 100
   const notes = [
-    'Shikho QA Audit Management System — raw audit data export.',
+    'Shikho Sales Excellence Portal — raw audit data export.',
     '',
     'Audits: one row per submitted audit in the selected period and your access scope. A Sample Check (no rubric score) is never included. If an audit was later revised through a Review Request, this shows the current/revised result only, not the original.',
     '',

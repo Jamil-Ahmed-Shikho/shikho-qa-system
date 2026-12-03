@@ -124,7 +124,7 @@ export default async function PipDetailPage({ params }: { params: Promise<{ cand
                   <tr key={t.id}>
                     <td style={td}>{t.sessionNumber === 1 ? '1 (pre-PIP)' : t.sessionNumber}</td>
                     <td style={td}>{formatDhakaDateTime(t.scheduledAt)}{t.notes && <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{t.notes}</div>}</td>
-                    <td style={td}>{t.conductedByName ?? <span style={{ color: 'var(--text-muted)' }}>QA team</span>}</td>
+                    <td style={td}>{t.conductedByName ?? <span style={{ color: 'var(--text-muted)' }}>Sales Excellence team</span>}</td>
                     <td style={td}>{t.status === 'completed' ? (t.attended ? 'Attended' : 'Did not attend') : t.status === 'cancelled' ? 'Cancelled' : 'Scheduled'}</td>
                     {isQa && <td style={td}><TrainingRowActions trainingId={t.id} candidateId={c.id} status={t.status} /></td>}
                   </tr>

@@ -31,7 +31,7 @@ export async function ojtTransitionAction(
     const user = await getAuthUser()
     if (!user) return { ok: false, error: 'You are not signed in.' }
     if (!['super_admin', 'qa_manager'].includes(user.role)) {
-      return { ok: false, error: 'Only a Super Admin or QA Manager can change an OJT candidate\'s stage.' }
+      return { ok: false, error: 'Only a Super Admin or Deputy Manager can change an OJT candidate\'s stage.' }
     }
     if (note.length > 1000) return { ok: false, error: 'The note can be at most 1000 characters.' }
 

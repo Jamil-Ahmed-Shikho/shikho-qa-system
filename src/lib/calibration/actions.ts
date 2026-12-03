@@ -41,7 +41,7 @@ export async function createSessionAction(input: SessionInput): Promise<ActionRe
     const user = await getAuthUser()
     if (!user) return { ok: false, error: 'You are not signed in.' }
     if (!SCHEDULER_ROLES.includes(user.role)) {
-      return { ok: false, error: 'Only QA Auditors, QA Managers and Super Admins can schedule a calibration session.' }
+      return { ok: false, error: 'Only Sales Coaches, Deputy Managers and Super Admins can schedule a calibration session.' }
     }
     const candidates = await loadCandidates()
     const bad = validateSession(input, candidates)

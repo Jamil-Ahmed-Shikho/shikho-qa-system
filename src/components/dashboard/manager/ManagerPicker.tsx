@@ -25,7 +25,7 @@ export function ManagerPicker({
         }}
       >
         {options.map((o) => (
-          <option key={o.id} value={o.id}>{o.name}{o.role === 'qa_manager' ? ' (QA Manager)' : ''}</option>
+          <option key={o.id} value={o.id}>{o.name}{o.role === 'qa_manager' ? ' (Deputy Manager)' : ''}</option>
         ))}
       </select>
     </label>

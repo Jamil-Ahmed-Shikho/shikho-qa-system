@@ -12,6 +12,7 @@ import {
   type Candidate,
   type ItemType,
 } from '@/lib/calibration/validation'
+import { USER_ROLES } from '@/lib/users/constants'
 
 export interface RubricChoice { id: string; name: string }
 
@@ -44,7 +45,7 @@ const field: React.CSSProperties = {
   borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border)', background: 'var(--surface)', color: 'inherit',
 }
 const label: React.CSSProperties = { display: 'block', fontSize: '13px', fontWeight: 500, margin: '14px 0 4px' }
-const ROLE_LABEL: Record<string, string> = { qa_auditor: 'QA Auditor', qa_manager: 'QA Manager', super_admin: 'Super Admin', team_lead: 'Team Lead' }
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(USER_ROLES.map((r) => [r.value, r.label]))
 
 export function SessionForm({ mode, sessionId, candidates, rubrics, rubricByTeam, teams, sites, viewerId, initial }: Props) {
   const router = useRouter()
@@ -160,7 +161,7 @@ export function SessionForm({ mode, sessionId, candidates, rubrics, rubricByTeam
       <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '6px' }}>
         You take part automatically. {v.kind === 'team'
           ? 'Team Leads are listed only when they belong to exactly this team and site.'
-          : 'QA-only sessions include QA staff only.'} At least one QA Auditor must take part.
+          : 'Coach-only sessions include Sales Excellence staff only.'} At least one Sales Coach must take part.
       </div>
       {!scopeReady && v.kind === 'team' ? (
         <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Choose the team and site to see who can be invited.</div>

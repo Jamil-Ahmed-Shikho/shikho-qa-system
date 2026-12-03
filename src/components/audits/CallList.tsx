@@ -58,7 +58,7 @@ export function CallList({
           {canManageUsers ? (
             <a href="/admin/users" style={{ color: 'var(--brand)', fontWeight: 600 }}>Add agents in Users</a>
           ) : (
-            'Ask a QA Manager or Super Admin to add agents.'
+            'Ask a Deputy Manager or Super Admin to add agents.'
           )}
         </div>
       )}

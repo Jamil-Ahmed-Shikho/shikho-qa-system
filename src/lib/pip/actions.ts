@@ -42,12 +42,12 @@ const QA_ROLES = ['super_admin', 'qa_manager', 'qa_auditor']
 // they can't make would have been told "Only a Super Admin or QA Manager can..." instead of "Only a
 // Manager can...". Now it names whoever is actually allowed.
 const ROLE_LABEL: Record<string, string> = {
-  super_admin: 'a Super Admin', qa_manager: 'a QA Manager', qa_auditor: 'a QA Auditor', manager: 'a Manager', team_lead: 'a Team Lead', agent: 'an agent',
+  super_admin: 'a Super Admin', qa_manager: 'a Deputy Manager', qa_auditor: 'a Sales Coach', manager: 'a Manager', team_lead: 'a Team Lead', agent: 'an agent',
 }
 function allowedRolesLabel(allowed: string[]): string {
   if (allowed.length === 1) return ROLE_LABEL[allowed[0]] ?? allowed[0]
-  if (JSON.stringify([...allowed].sort()) === JSON.stringify(['qa_manager', 'super_admin'])) return 'a Super Admin or QA Manager'
-  if (JSON.stringify([...allowed].sort()) === JSON.stringify(['qa_auditor', 'qa_manager', 'super_admin'])) return 'QA staff'
+  if (JSON.stringify([...allowed].sort()) === JSON.stringify(['qa_manager', 'super_admin'])) return 'a Super Admin or Deputy Manager'
+  if (JSON.stringify([...allowed].sort()) === JSON.stringify(['qa_auditor', 'qa_manager', 'super_admin'])) return 'Sales Excellence staff'
   return allowed.map((r) => ROLE_LABEL[r] ?? r).join(' or ')
 }
 

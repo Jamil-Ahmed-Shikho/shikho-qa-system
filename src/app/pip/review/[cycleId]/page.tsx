@@ -52,7 +52,7 @@ export default async function PipReviewCyclePage({ params }: { params: Promise<{
           <section style={{ ...card, marginBottom: '16px' }} aria-label="Your people on the suggestion list">
             <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 4px' }}>Your people on the list</h2>
             <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '0 0 10px', maxWidth: '680px' }}>
-              Request Exclude on a suggested row, or Request Include again on one already excluded — QA Manager
+              Request Exclude on a suggested row, or Request Include again on one already excluded — the Deputy Manager
               or Super Admin decides.
             </p>
             {rows.length === 0 ? (

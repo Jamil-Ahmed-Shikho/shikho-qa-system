@@ -71,7 +71,7 @@ export function AgentDashboardView({ data }: { data: AgentDashboard }) {
           }}>
             <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--brand)', flexShrink: 0 }} />
             <span style={{ fontSize: '13.5px', color: 'var(--brand)', fontWeight: 500 }}>
-              Your Review Request is {openReviewRequest.status === 'with_team_lead' ? 'with your Team Lead' : 'with QA Manager'} →
+              Your Review Request is {openReviewRequest.status === 'with_team_lead' ? 'with your Team Lead' : 'with the Deputy Manager'} →
             </span>
           </div>
         </Link>

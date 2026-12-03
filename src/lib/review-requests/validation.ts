@@ -19,7 +19,7 @@ export type FilerRole = 'agent' | 'team_lead' | 'manager'
 
 export const STATUS_LABEL: Record<ReviewRequestStatus, string> = {
   with_team_lead: 'With Team Lead',
-  with_qa_manager: 'With QA Manager',
+  with_qa_manager: 'With Deputy Manager',
   resolved: 'Resolved',
 }
 export const FINAL_OUTCOME_LABEL: Record<FinalOutcome, string> = {

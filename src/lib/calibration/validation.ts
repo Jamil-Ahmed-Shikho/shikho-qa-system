@@ -8,8 +8,8 @@ export type CalibrationKind = 'team' | 'qa_only'
 export type ItemType = 'call' | 'chat' | 'complaint'
 
 export const KIND_LABELS: Record<CalibrationKind, string> = {
-  team: 'Team session (QA + Team Leads)',
-  qa_only: 'QA-only (with QA teammates)',
+  team: 'Team session (Sales Excellence + Team Leads)',
+  qa_only: 'Coach-only (with fellow Sales Coaches)',
 }
 
 export const TITLE_MAX = 100
@@ -29,7 +29,7 @@ const QA_ROLES = ['qa_auditor', 'qa_manager', 'super_admin']
 export function inviteProblem(c: Candidate, kind: CalibrationKind, team: string, site: string): string | null {
   if (QA_ROLES.includes(c.role)) return null
   if (c.role === 'team_lead') {
-    if (kind !== 'team') return `${c.name} is a Team Lead — a QA-only session can include QA staff only.`
+    if (kind !== 'team') return `${c.name} is a Team Lead — a Coach-only session can include Sales Excellence staff only.`
     if (c.teamName !== team || c.siteName !== site) return `${c.name} is not a Team Lead of ${team} · ${site}.`
     return null
   }

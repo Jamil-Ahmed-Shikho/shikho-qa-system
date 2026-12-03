@@ -44,7 +44,7 @@ function rowHtml(r: DigestRow, showTeamLeader: boolean): string {
     <td style="${td};white-space:nowrap;font-weight:600">${escapeHtml(r.time)}</td>
     <td style="${td}">${escapeHtml(r.agentName)}${r.urgent ? ` <span style="display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid ${CORAL};color:${CORAL};border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap">URGENT — critical fatal</span>` : ''}</td>
     ${showTeamLeader ? `<td style="${td};color:#5A5F76">${r.teamLeaderName ? escapeHtml(r.teamLeaderName) : '—'}</td>` : ''}
-    <td style="${td};color:#5A5F76">${r.conductorName ? escapeHtml(r.conductorName) : 'QA team'}</td>
+    <td style="${td};color:#5A5F76">${r.conductorName ? escapeHtml(r.conductorName) : 'Sales Excellence team'}</td>
   </tr>`
 }
 
@@ -63,7 +63,7 @@ export function digestHtml(d: Digest, now: Date = new Date(), appUrl: string | n
     .map((g) => `${g.label ? `<div style="font-size:13px;font-weight:700;color:${INDIGO};margin:0 0 6px">${escapeHtml(g.label)}'s team <span style="font-weight:400;color:#898EA4">(${g.rows.length})</span></div>` : ''}${tableHtml(g.rows, showTeamLeader)}`)
     .join('')
   const link = appUrl ? `<a href="${escapeHtml(appUrl)}" style="display:inline-block;background:${INDIGO};color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-weight:600;font-size:13px">Open your dashboard</a>` : ''
-  const note = `<p style="margin:0 0 ${link ? '18px' : '0'};font-size:12px;color:#898EA4">For your information only — the QA team schedules these sessions and each agent has already been emailed their own time.</p>`
+  const note = `<p style="margin:0 0 ${link ? '18px' : '0'};font-size:12px;color:#898EA4">For your information only — the Sales Excellence team schedules these sessions and each agent has already been emailed their own time.</p>`
   return emailShell('Coaching sessions ' + whenWord(d, now), `${d.dayLabel} · ${d.total} session${d.total === 1 ? '' : 's'}`, 'indigo', intro + body + note + link, 600)
 }
 
@@ -77,11 +77,11 @@ export function digestText(d: Digest, now: Date = new Date()): string {
     if (g.label) lines.push(`${g.label}'s team (${g.rows.length})`)
     for (const r of g.rows) {
       const tl = showTeamLeader ? `  (TL: ${r.teamLeaderName ?? '—'})` : ''
-      lines.push(`  ${r.time}  ${r.agentName}${tl}  — ${r.conductorName ?? 'QA team'}${r.urgent ? '  [URGENT — critical fatal]' : ''}`)
+      lines.push(`  ${r.time}  ${r.agentName}${tl}  — ${r.conductorName ?? 'Sales Excellence team'}${r.urgent ? '  [URGENT — critical fatal]' : ''}`)
     }
     lines.push('')
   }
-  lines.push('For your information only — the QA team schedules these sessions and each agent has already been emailed their own time.')
+  lines.push('For your information only — the Sales Excellence team schedules these sessions and each agent has already been emailed their own time.')
   return lines.join('\n')
 }
 

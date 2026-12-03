@@ -18,7 +18,7 @@ import type { FatalSeverity } from '@/types/database.types'
 async function requireRubricAdmin() {
   const user = await getAuthUser()
   if (!user || !['super_admin', 'qa_manager'].includes(user.role)) {
-    throw new Error('Forbidden — only Super Admin / QA Manager can edit rubrics.')
+    throw new Error('Forbidden — only Super Admin / Deputy Manager can edit rubrics.')
   }
   return user
 }

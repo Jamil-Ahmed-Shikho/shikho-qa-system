@@ -13,14 +13,14 @@ import { VarianceReportView } from '@/components/calibration/VarianceReportView'
 import { AlignmentForm } from '@/components/calibration/AlignmentForm'
 import { buildVarianceReport } from '@/lib/calibration/variance'
 import { KIND_LABELS, toDhakaLocalInput } from '@/lib/calibration/validation'
-import { SITE_NAMES } from '@/lib/users/constants'
+import { SITE_NAMES, USER_ROLES } from '@/lib/users/constants'
 import { TEAM_NAMES } from '@/types/database.types'
 
 const card: React.CSSProperties = {
   padding: '16px 20px', borderRadius: 'var(--radius-lg)', background: 'var(--surface)',
   borderWidth: '1px', borderStyle: 'solid', borderColor: 'var(--border)', marginBottom: '16px',
 }
-const ROLE_LABEL: Record<string, string> = { qa_auditor: 'QA Auditor', qa_manager: 'QA Manager', super_admin: 'Super Admin', team_lead: 'Team Lead' }
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(USER_ROLES.map((r) => [r.value, r.label]))
 const STATUS_LABEL = { scheduled: 'Scheduled', closed: 'Closed', cancelled: 'Cancelled' } as const
 
 export default async function CalibrationDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -69,7 +69,7 @@ export default async function CalibrationDetailPage({ params }: { params: Promis
           <dt style={{ color: 'var(--text-muted)' }}>When (Dhaka)</dt><dd style={{ margin: 0 }}>{formatDhakaDateTime(s.scheduledAt)}</dd>
           <dt style={{ color: 'var(--text-muted)' }}>Scope</dt><dd style={{ margin: 0 }}>{s.teamName} Â· {s.siteName}</dd>
           <dt style={{ color: 'var(--text-muted)' }}>Rubric</dt><dd style={{ margin: 0 }}>{s.rubricName ?? 'â€”'}</dd>
-          <dt style={{ color: 'var(--text-muted)' }}>Scheduled by</dt><dd style={{ margin: 0 }}>{s.schedulerName ?? 'QA team'}</dd>
+          <dt style={{ color: 'var(--text-muted)' }}>Scheduled by</dt><dd style={{ margin: 0 }}>{s.schedulerName ?? 'Sales Excellence team'}</dd>
           {s.itemType === 'call' ? (
             <>
               <dt style={{ color: 'var(--text-muted)' }}>Call</dt>

@@ -7,8 +7,8 @@ import type { Metadata, Viewport } from 'next'
 import { AuthProvider } from '@/hooks/useAuth'
 
 export const metadata: Metadata = {
-  title: { default: 'Shikho QA Audit System', template: '%s — Shikho QA Audit System' },
-  description: 'Shikho QA Audit Management System',
+  title: { default: 'Shikho Sales Excellence Portal', template: '%s — Shikho Sales Excellence Portal' },
+  description: 'Shikho Sales Excellence Portal',
   formatDetection: { telephone: false },
 }
 

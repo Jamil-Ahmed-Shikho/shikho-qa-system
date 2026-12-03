@@ -92,13 +92,13 @@ export function TeamLeadDecideControls({ id, auditId }: { id: string; auditId: s
     return (
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button style={ghostBtn} onClick={() => setMode('uphold')}>Uphold (final)…</button>
-        <button style={primaryBtn} onClick={() => setMode('escalate')}>Escalate to QA Manager…</button>
+        <button style={primaryBtn} onClick={() => setMode('escalate')}>Escalate to Deputy Manager…</button>
       </div>
     )
   }
   return (
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <label style={labelStyle}>{mode === 'uphold' ? 'Note explaining why the original stands' : 'Note for QA Manager'}</label>
+      <label style={labelStyle}>{mode === 'uphold' ? 'Note explaining why the original stands' : 'Note for Deputy Manager'}</label>
       <Area label="Note" value={note} onChange={setNote} max={NOTE_MAX} placeholder="Explain your reasoning." />
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="submit" disabled={busy || !note.trim()} style={{ ...primaryBtn, ...(busy || !note.trim() ? disabledStyle : {}) }}>
@@ -107,7 +107,7 @@ export function TeamLeadDecideControls({ id, auditId }: { id: string; auditId: s
         <button type="button" style={ghostBtn} disabled={busy} onClick={() => { setMode(null); setError(null) }}>Cancel</button>
         <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{note.length}/{NOTE_MAX}</span>
       </div>
-      {mode === 'uphold' && <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Upholding is final — you can never revise the score yourself; any revision always goes through QA Manager.</div>}
+      {mode === 'uphold' && <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Upholding is final — you can never revise the score yourself; any revision always goes through the Deputy Manager.</div>}
       {error && <div role="alert" style={{ fontSize: '13px', color: 'var(--alert)' }}>{error}</div>}
     </form>
   )

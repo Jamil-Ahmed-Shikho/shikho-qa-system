@@ -5,11 +5,16 @@
 
 import type { EmploymentStage, UserRole } from '@/types/database.types'
 
+// Display labels only — the role values themselves (qa_manager, qa_auditor,
+// ...) are unchanged everywhere: RLS, the role CHECK constraint, every
+// role === 'qa_auditor' comparison. This is the Dec 2026 Sales Excellence
+// rebrand (the department, formerly Quality & Compliance / Tele-sales QA) —
+// same people, same reporting lines, same access, new title only.
 export const USER_ROLES: { value: UserRole; label: string }[] = [
   { value: 'super_admin', label: 'Super Admin' },
-  { value: 'qa_manager', label: 'QA Manager' },
+  { value: 'qa_manager', label: 'Deputy Manager' },
   { value: 'manager', label: 'Manager' },
-  { value: 'qa_auditor', label: 'QA Auditor' },
+  { value: 'qa_auditor', label: 'Sales Coach' },
   { value: 'team_lead', label: 'Team Lead' },
   { value: 'agent', label: 'Agent' },
 ]
@@ -30,7 +35,7 @@ export const SITE_NAMES = ['Dhaka', 'Jashore'] as const
 export const TAG_FIELDS = {
   team_leader_id: { label: 'Team Leader', roles: ['team_lead'] as UserRole[] },
   manager_id: { label: 'Manager', roles: ['manager', 'qa_manager'] as UserRole[] },
-  quality_auditor_id: { label: 'QA Auditor', roles: ['qa_auditor'] as UserRole[] },
+  quality_auditor_id: { label: 'Sales Coach', roles: ['qa_auditor'] as UserRole[] },
   trainer_id: { label: 'Trainer', roles: ['super_admin', 'qa_manager', 'manager', 'qa_auditor', 'team_lead'] as UserRole[] },
 } as const
 

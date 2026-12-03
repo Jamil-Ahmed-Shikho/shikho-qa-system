@@ -22,7 +22,7 @@ export default async function NewCalibrationPage({
     <div>
       <BackLink href="/calibration" label="Calibration sessions" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>
-        {kind === 'qa_only' ? 'Calibrate with QA teammates' : 'Schedule a calibration session'}
+        {kind === 'qa_only' ? 'Calibrate with fellow Sales Coaches' : 'Schedule a calibration session'}
       </h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 8px', maxWidth: '620px' }}>
         Invited people can listen ahead of time and score the call on their own. Nothing is emailed at this stage.

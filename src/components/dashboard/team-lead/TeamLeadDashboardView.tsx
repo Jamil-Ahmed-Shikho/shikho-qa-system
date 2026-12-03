@@ -37,7 +37,7 @@ const th: React.CSSProperties = { textAlign: 'left', fontSize: '11px', fontWeigh
 const td: React.CSSProperties = { fontSize: '13px', padding: '9px 10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top', whiteSpace: 'nowrap' }
 const empty: React.CSSProperties = { fontSize: '13px', color: 'var(--text-muted)' }
 
-const STATUS_LABEL: Record<string, string> = { with_team_lead: 'With you', with_qa_manager: 'With QA Manager' }
+const STATUS_LABEL: Record<string, string> = { with_team_lead: 'With you', with_qa_manager: 'With Deputy Manager' }
 
 const KPI_ACCENT: Record<string, string> = {
   agents: 'var(--brand)', target: 'var(--brand)', coverage: 'var(--highlight)', score: 'var(--status-green)', pass: 'var(--status-green)',

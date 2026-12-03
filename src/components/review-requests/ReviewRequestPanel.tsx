@@ -31,7 +31,7 @@ export function ReviewRequestDetails({ r, viewerIsAgent = false }: { r: ReviewRe
 
       {r.teamLeadDecision && (
         <div style={{ marginTop: '12px', fontSize: '13px' }}>
-          <b>Team Lead {r.teamLeadDecision === 'upheld' ? 'upheld the original' : 'escalated to QA Manager'}</b>
+          <b>Team Lead {r.teamLeadDecision === 'upheld' ? 'upheld the original' : 'escalated to the Deputy Manager'}</b>
           {r.teamLeadDecidedByName ? ` — ${r.teamLeadDecidedByName}` : ''}{r.teamLeadDecidedAt ? ` · ${formatDhakaDateTime(r.teamLeadDecidedAt)}` : ''}
           {r.teamLeadNote && <div style={{ marginTop: '4px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{r.teamLeadNote}</div>}
         </div>
@@ -130,7 +130,7 @@ export function ReviewRequestPanel({
           <div style={{ fontSize: '14px', marginBottom: '12px' }}>
             {isAgent
               ? 'If you believe this audit is wrong, you can formally request a review. Your Team Lead sees it first.'
-              : `If ${agentName} wants this audit reviewed, you can file it for them. It is recorded as filed by you on their behalf — not as their own — and goes straight to QA Manager.`}
+              : `If ${agentName} wants this audit reviewed, you can file it for them. It is recorded as filed by you on their behalf — not as their own — and goes straight to the Deputy Manager.`}
           </div>
           <FileReviewRequestForm auditId={auditId} onBehalfOf={isAgent ? null : agentName} />
         </>

@@ -88,7 +88,7 @@ export function DailyActivityChart({ rows, metric }: { rows: DailyActivityRow[];
  *  first, not buried at the bottom (Jamil, 2026-10-12). */
 export function DailyActivityTable({ rows, metric }: { rows: DailyActivityRow[]; metric: DailyMetric }) {
   if (rows.length === 0) {
-    return <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No active QA Auditors on record yet.</p>
+    return <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No active Sales Coaches on record yet.</p>
   }
   const days = dayList(rows)
   const byAuditor = new Map<string, DailyActivityRow[]>()

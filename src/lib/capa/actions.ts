@@ -26,7 +26,7 @@ async function log(actorId: string, action: string, auditId: string, after: Reco
 async function qaUser() {
   const user = await getAuthUser()
   if (!user) return { ok: false, error: 'You are not signed in.' } as const
-  if (!QA_ROLES.includes(user.role)) return { ok: false, error: 'Only QA staff can change a re-audit flag.' } as const
+  if (!QA_ROLES.includes(user.role)) return { ok: false, error: 'Only Sales Excellence staff can change a re-audit flag.' } as const
   return { ok: true, user } as const
 }
 

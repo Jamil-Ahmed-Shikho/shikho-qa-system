@@ -9,7 +9,7 @@ import { formatDhakaDateTime } from '@/lib/dates/format'
 import { isMissingReviewRequestSchema, listReviewRequests, type AdminView, type ReviewRequestListItem } from '@/lib/review-requests/review-requests.service'
 
 const VIEWS: Array<{ key: AdminView; label: string }> = [
-  { key: 'with_qa_manager', label: 'With QA Manager' },
+  { key: 'with_qa_manager', label: 'With Deputy Manager' },
   { key: 'with_team_lead', label: 'With Team Lead' },
   { key: 'resolved', label: 'Resolved' },
   { key: 'all', label: 'All' },

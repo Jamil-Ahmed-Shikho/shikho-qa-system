@@ -86,7 +86,7 @@ function SummaryTable({
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '480px' }}>
             <thead>
               <tr>
-                <th style={th}>{paramName === 'qa' ? 'QA Auditor' : 'Team Lead'}</th>
+                <th style={th}>{paramName === 'qa' ? 'Sales Coach' : 'Team Lead'}</th>
                 <th style={th}>Sent</th><th style={th}>Viewed</th><th style={th}>Stale</th><th style={th}></th>
               </tr>
             </thead>
@@ -216,7 +216,7 @@ export default async function EvaluationTrackingPage({
 
           <div style={{ display: 'grid', gridTemplateColumns: showAuditorSummary && showTeamLeadSummary ? 'repeat(auto-fit, minmax(380px, 1fr))' : '1fr', gap: '0 20px' }}>
             {showAuditorSummary && (
-              <SummaryTable title="By QA Auditor" note="Worst (most stale) first. Click a name to see just their emails below." rows={byAuditor} paramName="qa" selectedId={qaFilter} qs={qs} />
+              <SummaryTable title="By Sales Coach" note="Worst (most stale) first. Click a name to see just their emails below." rows={byAuditor} paramName="qa" selectedId={qaFilter} qs={qs} />
             )}
             {showTeamLeadSummary && (
               <SummaryTable title="By Team Lead" note="Worst (most stale) first. Click a name to see just their team's emails below." rows={byTeamLead} paramName="tl" selectedId={tlFilter} qs={qs} />
@@ -242,7 +242,7 @@ export default async function EvaluationTrackingPage({
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
                   <thead>
                     <tr>
-                      <th style={th}>Agent</th><th style={th}>Team / Site</th><th style={th}>QA Auditor</th><th style={th}>Sent</th><th style={th}>Status</th><th style={th}></th>
+                      <th style={th}>Agent</th><th style={th}>Team / Site</th><th style={th}>Sales Coach</th><th style={th}>Sent</th><th style={th}>Status</th><th style={th}></th>
                     </tr>
                   </thead>
                   <tbody>

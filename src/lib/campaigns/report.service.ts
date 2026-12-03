@@ -38,7 +38,7 @@ export const MISTAKE_REPORT_SEND_ROLES = ['super_admin', 'qa_manager', 'qa_audit
 export async function requireReportAccess(): Promise<AuthUser> {
   const user = await getAuthUser()
   if (!user || !(REPORT_ROLES as readonly string[]).includes(user.role)) {
-    throw new Error('Only Super Admin, QA Manager, QA Auditor, Manager or Team Lead can view the Special Check Report.')
+    throw new Error('Only Super Admin, Deputy Manager, Sales Coach, Manager or Team Lead can view the Special Check Report.')
   }
   return user
 }

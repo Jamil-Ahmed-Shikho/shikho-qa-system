@@ -28,7 +28,7 @@ export { EMPTY_TAGS }
 export async function requireUserAdmin(): Promise<AuthUser> {
   const user = await getAuthUser()
   if (!user || !['super_admin', 'qa_manager'].includes(user.role)) {
-    throw new Error('Forbidden — only Super Admin / QA Manager can manage users.')
+    throw new Error('Forbidden — only Super Admin / Deputy Manager can manage users.')
   }
   return user
 }

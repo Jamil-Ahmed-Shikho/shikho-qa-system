@@ -164,7 +164,7 @@ export async function AdminLiveSnapshot() {
         {auditors.status === 'rejected' ? (
           <LoadFailed />
         ) : auditors.value.length === 0 ? (
-          <EmptyNote>No active QA Auditors to show yet.</EmptyNote>
+          <EmptyNote>No active Sales Coaches to show yet.</EmptyNote>
         ) : (
           <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>

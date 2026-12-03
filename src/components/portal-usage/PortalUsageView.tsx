@@ -9,12 +9,13 @@
 
 import { useState } from 'react'
 import type { PortalUsageRow, PortalUsageStatus } from '@/lib/portal-usage/portal-usage.service'
+import { USER_ROLES } from '@/lib/users/constants'
 
 const STATUS_LABEL: Record<PortalUsageStatus, string> = { active: 'Active', low_usage: 'Low usage', inactive: 'Inactive', never: 'Never logged in' }
 const STATUS_COLOR: Record<PortalUsageStatus, string> = { active: 'var(--status-green)', low_usage: 'var(--highlight)', inactive: 'var(--alert)', never: 'var(--text-muted)' }
 // Worst-first, so the people most worth a look sit at the top of each group.
 const STATUS_RANK: Record<PortalUsageStatus, number> = { never: 0, inactive: 1, low_usage: 2, active: 3 }
-const ROLE_LABEL: Record<string, string> = { super_admin: 'Super Admin', qa_manager: 'QA Manager', manager: 'Manager', team_lead: 'Team Lead', qa_auditor: 'QA Auditor' }
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(USER_ROLES.map((r) => [r.value, r.label]))
 const ROLE_ORDER = ['super_admin', 'qa_manager', 'manager', 'team_lead', 'qa_auditor']
 
 function StatusBadge({ status }: { status: PortalUsageStatus }) {
@@ -95,7 +96,7 @@ function DetailTable({ rows, showQaAuditorCol }: { rows: PortalUsageRow[]; showQ
         <thead>
           <tr>
             <th style={innerTh}>{showQaAuditorCol ? 'Agent' : 'Name'}</th>
-            {showQaAuditorCol && <th style={innerTh}>QA Auditor</th>}
+            {showQaAuditorCol && <th style={innerTh}>Sales Coach</th>}
             <th style={innerTh}>Team / Site</th>
             <th style={innerTh}>Last active</th>
             <th style={innerTh}>Active (7d)</th>

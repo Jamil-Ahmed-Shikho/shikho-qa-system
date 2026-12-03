@@ -129,7 +129,7 @@ export async function teamLeadDecideAction(id: string, auditId: string, decision
 export async function assignReviewRequestAction(id: string, auditId: string, assignee: string): Promise<ActionResult> {
   const user = await getAuthUser()
   if (!user) return { ok: false, error: 'You are not signed in.' }
-  if (!QA_ADMIN_ROLES.includes(user.role)) return { ok: false, error: 'Only a Super Admin or QA Manager can assign a Review Request.' }
+  if (!QA_ADMIN_ROLES.includes(user.role)) return { ok: false, error: 'Only a Super Admin or Deputy Manager can assign a Review Request.' }
   const supabase = await getSupabaseServer()
   const { error } = await supabase.rpc('qa_manager_assign_review_request', { p_id: id, p_assignee: assignee })
   if (error) return { ok: false, error: plain(error.message) }
@@ -158,7 +158,7 @@ export async function assignReviewRequestAction(id: string, auditId: string, ass
 export async function startReauditAction(id: string, auditId: string): Promise<ActionResult<{ reauditId: string }>> {
   const user = await getAuthUser()
   if (!user) return { ok: false, error: 'You are not signed in.' }
-  if (!['super_admin', 'qa_manager', 'qa_auditor'].includes(user.role)) return { ok: false, error: 'Only QA staff can start a re-audit.' }
+  if (!['super_admin', 'qa_manager', 'qa_auditor'].includes(user.role)) return { ok: false, error: 'Only Sales Excellence staff can start a re-audit.' }
   const supabase = await getSupabaseServer()
   const { data, error } = await supabase.rpc('start_review_reaudit', { p_id: id })
   if (error) return { ok: false, error: plain(error.message) }
@@ -170,7 +170,7 @@ export async function startReauditAction(id: string, auditId: string): Promise<A
 export async function decideRevisionAction(id: string, auditId: string, decision: 'approve' | 'reject', note: string): Promise<ActionResult> {
   const user = await getAuthUser()
   if (!user) return { ok: false, error: 'You are not signed in.' }
-  if (!QA_ADMIN_ROLES.includes(user.role)) return { ok: false, error: 'Only a Super Admin or QA Manager can decide a Review Request.' }
+  if (!QA_ADMIN_ROLES.includes(user.role)) return { ok: false, error: 'Only a Super Admin or Deputy Manager can decide a Review Request.' }
   const bad = validateNote(note)
   if (bad) return { ok: false, error: bad }
   const supabase = await getSupabaseServer()

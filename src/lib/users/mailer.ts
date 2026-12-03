@@ -59,7 +59,7 @@ export const BRAND = {
   surface: '#F4F5FA',
 } as const
 
-export const PRODUCT_NAME = 'Shikho QA Audit Management System'
+export const PRODUCT_NAME = 'Shikho Sales Excellence Portal'
 
 // Subject lines deliberately do NOT repeat the product name (2026-10-04, on Jamil's
 // feedback) — the recipient already sees it as the sender's display name
@@ -129,7 +129,7 @@ function credentialsBody(intro: string, email: string, tempPassword: string): st
 
 async function send(to: string, subject: string, html: string) {
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     subject,
     html,
@@ -141,7 +141,7 @@ export async function sendWelcomeEmail(name: string, email: string, tempPassword
     email,
     `Account Created | ${name}`,
     emailShell(
-      'Welcome to Shikho QA',
+      'Welcome to Shikho Sales Excellence Portal',
       'Your account is ready',
       'indigo',
       credentialsBody(`Hi ${escapeHtml(name)}, an account has been created for you.`, email, tempPassword)
@@ -222,7 +222,7 @@ async function sendBriefingMail(
   // different people in practice, same caution loadAuditEmailData() takes with its own Cc list).
   const cc = [...new Set([teamLeaderEmail, managerEmail].filter((e): e is string => !!e))]
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to: agentEmail,
     cc: cc.length ? cc : undefined,
     subject,
@@ -280,7 +280,7 @@ export async function sendBriefingCancelledEmail(agentName: string, agentEmail: 
 // Calibration results (§5, Stage 4): one email to one participant; the content is built by calibration/report-email.ts.
 export async function sendCalibrationReportEmail(to: string, subject: string, html: string, text: string) {
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     subject,
     html,
@@ -290,7 +290,7 @@ export async function sendCalibrationReportEmail(to: string, subject: string, ht
 
 export async function sendBriefingDigestEmail(to: string, subject: string, html: string, text: string) {
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     subject,
     html,
@@ -304,7 +304,7 @@ export async function sendBriefingDigestEmail(to: string, subject: string, html:
 export async function sendAuditEmail(to: string, cc: string | string[] | null, subject: string, html: string, text: string) {
   const ccValue = Array.isArray(cc) ? (cc.length ? cc : undefined) : (cc ?? undefined)
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     cc: ccValue,
     subject,
@@ -319,7 +319,7 @@ export async function sendAuditEmail(to: string, cc: string | string[] | null, s
 // viewer to their own agents when they're signed in, so the email doesn't need to be personalized.
 export async function sendCampaignMistakeReportEmail(to: string[], cc: string[], subject: string, html: string, text: string) {
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     cc: cc.length ? cc : undefined,
     subject,
@@ -335,7 +335,7 @@ export async function sendCampaignMistakeReportEmail(to: string[], cc: string[],
 export async function sendPipNotificationEmail(to: string, cc: string | string[] | null, subject: string, html: string, text: string) {
   const ccValue = Array.isArray(cc) ? (cc.length ? cc : undefined) : (cc ?? undefined)
   await getTransporter().sendMail({
-    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho QA'}" <${process.env.EMAIL_FROM}>`,
+    from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
     cc: ccValue,
     subject,

@@ -93,7 +93,7 @@ export function AuditorProgressBreakdown({ rows, groups }: { rows: AuditorRankin
             <AuditorRow isOpen={open.has(UNASSIGNED_AUDITOR_ID)} onToggle={() => toggle(UNASSIGNED_AUDITOR_ID)} group={unassigned}>
               <td style={{ ...td, ...stickyAuditorStyle }}>
                 <b>Unassigned</b>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>No QA Auditor set on these agents&apos; profile</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>No Sales Coach set on these agents&apos; profile</div>
               </td>
               <td style={td}>{unassigned!.rankedAgents.length}</td>
               <td style={td}>—</td>

@@ -27,7 +27,7 @@ export async function setTargetRuleAction(input: RuleInput): Promise<{ ok: true;
   try {
     const user = await getAuthUser()
     if (!user) return { ok: false, error: 'You are not signed in.' }
-    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or QA Manager can change targets.' }
+    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or Deputy Manager can change targets.' }
     if (!Number.isFinite(input.value) || input.value < 0) return { ok: false, error: 'Enter a number, zero or more.' }
     if (input.kind === 'audit' && (!Number.isInteger(input.value) || input.value > 100)) return { ok: false, error: 'An audit target is a whole number from 0 to 100.' }
     if (!input.group) return { ok: false, error: 'Choose OJT or a vintage slab.' }

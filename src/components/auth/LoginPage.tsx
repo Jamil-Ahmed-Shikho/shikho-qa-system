@@ -108,7 +108,7 @@ export function LoginPage() {
             letterSpacing: '0.08em',
             margin: '10px 0 0',
           }}>
-            QA Audit Management System
+            Sales Excellence Portal
           </p>
         </div>
 

@@ -26,7 +26,7 @@ const td: React.CSSProperties = { fontSize: '13px', padding: '9px 10px', borderB
 const tile: React.CSSProperties = { background: 'var(--surface-1)', borderRadius: 'var(--radius-sm)', padding: '10px 16px', minWidth: '100px', textAlign: 'center' }
 const empty: React.CSSProperties = { fontSize: '13px', color: 'var(--text-muted)' }
 
-const STATUS_LABEL: Record<string, string> = { with_team_lead: 'With Team Lead', with_qa_manager: 'With QA Manager' }
+const STATUS_LABEL: Record<string, string> = { with_team_lead: 'With Team Lead', with_qa_manager: 'With Deputy Manager' }
 const SESSION_STATUS_COLOR: Record<string, string> = { scheduled: 'var(--highlight)', closed: 'var(--status-green)', cancelled: 'var(--text-muted)' }
 
 function ViewToggle({ view, base, period }: { view: QaRankingView; base: string; period: string }) {
@@ -53,7 +53,7 @@ function OpenRequestsSection({ rows }: { rows: ReviewRequestOpenRow[] }) {
     <>
       <div style={{ display: 'flex', gap: '12px', marginBottom: '14px', flexWrap: 'wrap' }}>
         <div style={tile}><div style={{ fontSize: '20px', fontWeight: 700 }}>{withTeamLead}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>With Team Lead</div></div>
-        <div style={tile}><div style={{ fontSize: '20px', fontWeight: 700 }}>{withQaManager}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>With QA Manager</div></div>
+        <div style={tile}><div style={{ fontSize: '20px', fontWeight: 700 }}>{withQaManager}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>With Deputy Manager</div></div>
       </div>
       {rows.length === 0 ? (
         <p style={empty}>Nothing open right now — every Review Request has been resolved.</p>

@@ -117,7 +117,7 @@ export async function sendMistakeReportAction(
 ): Promise<{ ok: true; mode: 'test' | 'live'; sentTo: string[]; cc: string[] } | Fail> {
   const user = await getAuthUser()
   if (!user || !(MISTAKE_REPORT_SEND_ROLES as readonly string[]).includes(user.role)) {
-    return { ok: false, error: 'Only Super Admin, QA Manager or QA Auditor can send the Special Check Mistake Report.' }
+    return { ok: false, error: 'Only Super Admin, Deputy Manager or Sales Coach can send the Special Check Mistake Report.' }
   }
 
   const [report, mistakeRows] = await Promise.all([

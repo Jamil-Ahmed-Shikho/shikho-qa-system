@@ -48,7 +48,7 @@ export function ForgotPasswordPage() {
             fontSize: '11px', fontWeight: 600, color: 'rgba(255,255,255,0.85)',
             textTransform: 'uppercase', letterSpacing: '0.08em', margin: '10px 0 0',
           }}>
-            QA Audit Management System
+            Sales Excellence Portal
           </p>
         </div>
 

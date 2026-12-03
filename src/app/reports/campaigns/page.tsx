@@ -117,7 +117,7 @@ export default async function CampaignReportPage({ searchParams }: { searchParam
           <Field label="Manager">
             <select name="manager" defaultValue={sp.manager ?? ''} style={selectStyle}>
               <option value="">All managers</option>
-              {managers.map((m) => <option key={m.id} value={m.id}>{m.name}{m.role === 'qa_manager' ? ' (QA Manager)' : ''}</option>)}
+              {managers.map((m) => <option key={m.id} value={m.id}>{m.name}{m.role === 'qa_manager' ? ' (Deputy Manager)' : ''}</option>)}
             </select>
           </Field>
         )}

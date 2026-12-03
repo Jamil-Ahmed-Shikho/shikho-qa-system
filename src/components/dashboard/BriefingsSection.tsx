@@ -14,7 +14,7 @@ export type BriefingsAudience = 'auditor' | 'org' | 'scope' | 'agent'
 const COPY: Record<BriefingsAudience, { title: string; subtitle: string }> = {
   auditor: { title: 'Your coaching schedule', subtitle: 'Sessions you are conducting.' },
   org: { title: 'Coaching sessions', subtitle: 'Every scheduled session across all auditors.' },
-  scope: { title: 'Coaching sessions', subtitle: 'For the agents you are responsible for. View only — scheduling is done by the QA team.' },
+  scope: { title: 'Coaching sessions', subtitle: 'For the agents you are responsible for. View only — scheduling is done by the Sales Excellence team.' },
   agent: { title: 'My coaching sessions', subtitle: 'Your upcoming and recent coaching sessions.' },
 }
 
@@ -89,7 +89,7 @@ function Table({
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{relativeDayLabel(new Date(i.scheduledAt), now)}</div>
               </td>
               {showAgent && <td style={td}>{i.agentName}</td>}
-              {showConductor && <td style={td}>{i.conductorName ?? <span style={{ color: 'var(--text-muted)' }}>QA team</span>}</td>}
+              {showConductor && <td style={td}>{i.conductorName ?? <span style={{ color: 'var(--text-muted)' }}>Sales Excellence team</span>}</td>}
               <td style={td}>
                 <span style={{ display: 'inline-flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {/* A staff prioritisation cue — not something to show the agent. */}

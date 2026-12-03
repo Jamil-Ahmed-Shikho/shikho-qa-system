@@ -41,7 +41,7 @@ export async function sendReportAction(
     if (rec.error) return { ok: false, error: rec.error.message }
     const people = (rec.data ?? []) as { user_id: string; name: string; email: string; submitted: boolean }[]
     if (people.length === 0) {
-      return { ok: false, error: 'Only the scheduler or a QA Manager / Super Admin can send the report, and only after the session is closed.' }
+      return { ok: false, error: 'Only the scheduler or a Deputy Manager / Super Admin can send the report, and only after the session is closed.' }
     }
 
     const found = await getSession(sessionId)

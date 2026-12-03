@@ -1,8 +1,9 @@
 import type { VarianceReport } from '@/lib/calibration/variance'
+import { USER_ROLES } from '@/lib/users/constants'
 
 const th: React.CSSProperties = { textAlign: 'left', fontSize: '12px', color: 'var(--text-muted)', padding: '6px 8px', fontWeight: 500 }
 const td: React.CSSProperties = { padding: '8px', fontSize: '14px', borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: 'var(--border)', verticalAlign: 'top' }
-const ROLE_LABEL: Record<string, string> = { qa_auditor: 'QA Auditor', qa_manager: 'QA Manager', super_admin: 'Super Admin', team_lead: 'Team Lead' }
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(USER_ROLES.map((r) => [r.value, r.label]))
 const POS: Record<string, string> = { highest: 'Highest', lowest: 'Lowest', middle: '', only: '' }
 
 function sign(n: number) { return n > 0 ? `+${n}` : String(n) }

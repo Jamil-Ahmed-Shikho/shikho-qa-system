@@ -32,7 +32,7 @@ type Ok = { ok: true }
 async function requireAdmin(): Promise<{ actor: AuthUser } | Fail> {
   const user = await getAuthUser()
   if (!user || !['super_admin', 'qa_manager'].includes(user.role)) {
-    return { ok: false, error: 'Only Super Admin / QA Manager can manage special checks.' }
+    return { ok: false, error: 'Only Super Admin / Deputy Manager can manage special checks.' }
   }
   return { actor: user }
 }

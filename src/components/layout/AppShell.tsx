@@ -12,15 +12,12 @@ import { useAuth } from '@/hooks/useAuth'
 import { confirmLeave } from '@/lib/ui/unsaved'
 import { ShikhoBirdMark } from '@/components/brand/ShikhoBirdMark'
 import { NotificationBell } from './NotificationBell'
+import { USER_ROLES } from '@/lib/users/constants'
 
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: 'Super Admin',
-  qa_manager: 'QA Manager',
-  manager: 'Manager',
-  qa_auditor: 'QA Auditor',
-  team_lead: 'Team Lead',
-  agent: 'Agent',
-}
+// Derived from USER_ROLES (src/lib/users/constants.ts) rather than its own
+// copy — this file used to keep its own hardcoded labels, which is exactly
+// how the Dec 2026 Sales Excellence rename would have silently missed a spot.
+const ROLE_LABELS: Record<string, string> = Object.fromEntries(USER_ROLES.map((r) => [r.value, r.label]))
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -149,7 +146,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               letterSpacing: '-0.01em', position: 'relative', top: `${TITLE_WORDMARK_NUDGE_PX}px`,
             }}
           >
-            Audit Management System
+            Sales Excellence Portal
           </span>
         </Link>
         <style>{`@media (max-width: 480px) { .shikho-portal-subtitle { display: none; } }`}</style>

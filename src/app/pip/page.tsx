@@ -19,7 +19,7 @@ export default async function PipListPage() {
       <BackLink href="/dashboard" label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Performance Improvement Plans</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '680px' }}>
-        Agents on an approved PIP within your scope. A Team Lead records feedback here; QA staff track the training sessions.
+        Agents on an approved PIP within your scope. A Team Lead records feedback here; Sales Excellence staff track the training sessions.
       </p>
 
       {failure ? (

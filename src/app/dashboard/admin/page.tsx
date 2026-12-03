@@ -60,10 +60,10 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>
-        {isSuperAdmin ? 'Admin Dashboard' : 'QA Manager Dashboard'}
+        {isSuperAdmin ? 'Admin Dashboard' : 'Deputy Manager Dashboard'}
       </h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px' }}>
-        {isSuperAdmin ? 'Rubric, policy, and org administration.' : 'Rubric, policy, and QA administration.'}
+        {isSuperAdmin ? 'Rubric, policy, and org administration.' : 'Rubric, policy, and Sales Excellence administration.'}
       </p>
 
       {/* 1. Live snapshot — today, this week, status overview, auditor progress & impact */}

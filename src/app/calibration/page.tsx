@@ -27,7 +27,7 @@ function Table({ rows }: { rows: CalibrationSession[] }) {
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{KIND_LABELS[s.kind]}</div>
               </td>
               <td style={td}>{s.teamName} · {s.siteName}</td>
-              <td style={td}>{s.schedulerName ?? 'QA team'}</td>
+              <td style={td}>{s.schedulerName ?? 'Sales Excellence team'}</td>
               <td style={td}><Link href={`/calibration/${s.id}`} prefetch={false} style={{ color: 'var(--brand)', fontWeight: 500, textDecoration: 'none' }}>Open</Link></td>
             </tr>
           ))}

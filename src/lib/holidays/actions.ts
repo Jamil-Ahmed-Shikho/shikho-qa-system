@@ -25,7 +25,7 @@ export async function addHolidayAction(input: HolidayInput): Promise<{ ok: true;
   try {
     const user = await getAuthUser()
     if (!user) return { ok: false, error: 'You are not signed in.' }
-    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or QA Manager can manage the holiday calendar.' }
+    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or Deputy Manager can manage the holiday calendar.' }
     if (!DATE_RE.test(input.date)) return { ok: false, error: 'Choose a date.' }
     const name = input.name.trim()
     if (!name) return { ok: false, error: 'Give the holiday a name.' }
@@ -55,7 +55,7 @@ export async function removeHolidayAction(id: string): Promise<{ ok: true } | { 
   try {
     const user = await getAuthUser()
     if (!user) return { ok: false, error: 'You are not signed in.' }
-    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or QA Manager can manage the holiday calendar.' }
+    if (!['super_admin', 'qa_manager'].includes(user.role)) return { ok: false, error: 'Only a Super Admin or Deputy Manager can manage the holiday calendar.' }
 
     const supabase = await getSupabaseServer()
     const { data: existing } = await supabase.from('holidays').select('holiday_date, name, site_name').eq('id', id).maybeSingle()

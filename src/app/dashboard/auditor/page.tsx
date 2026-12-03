@@ -15,7 +15,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
   const audience = user?.role === 'qa_auditor' ? 'auditor' : 'org'
   return (
     <div>
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>QA Auditor Dashboard</h1>
+      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Sales Coach Dashboard</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 24px' }}>
         Your audit queue, targets, and tools.
       </p>

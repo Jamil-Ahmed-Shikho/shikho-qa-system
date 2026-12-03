@@ -188,7 +188,7 @@ export function ScheduleCoaching({
                     </div>
                     <div style={{ color: 'var(--text-muted)' }}>
                       Status: {existing.status}{existing.status === 'completed' && existing.attended !== null ? ` (${existing.attended ? 'attended' : 'no-show'})` : ''}
-                      {!existing.isMine && ' · booked by another QA staff member'}
+                      {!existing.isMine && ' · booked by another Sales Excellence staff member'}
                     </div>
                     {existing.status === 'scheduled' && existing.isMine && (
                       <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
