@@ -70,13 +70,18 @@ export interface CoachingHistoryItem {
   conductorName: string
 }
 
-/** Who to email, and who is conducting — everything the notification needs. */
+/** Who to email, and who is conducting — everything the notification (and the
+ *  calendar sync, which also needs the conductor's own email to impersonate
+ *  them, the briefing's row id, and any already-stored calendar event id) needs. */
 export interface NotifyInfo {
   agentName: string
   agentEmail: string
   teamLeaderEmail: string | null
   managerEmail: string | null
   conductorName: string
+  conductorEmail: string
+  briefingId: string
+  googleCalendarEventId: string | null
 }
 
 /**
@@ -196,11 +201,11 @@ async function loadNotifyInfo(auditId: string): Promise<NotifyInfo | null> {
 
   const { data: briefing } = await supabase
     .from('briefings')
-    .select('conductor:users!briefings_conducted_by_fkey(name)')
+    .select('id, google_calendar_event_id, conductor:users!briefings_conducted_by_fkey(name, email)')
     .eq('audit_id', auditId)
     .single()
-  const conductorName = (briefing?.conductor as unknown as { name: string } | null)?.name
-  if (!conductorName) return null
+  const conductor = briefing?.conductor as unknown as { name: string; email: string } | null
+  if (!conductor) return null
 
   let teamLeaderEmail: string | null = null
   let managerEmail: string | null = null
@@ -215,7 +220,16 @@ async function loadNotifyInfo(auditId: string): Promise<NotifyInfo | null> {
       if (mgr?.is_active && mgr.account_status === 'active' && mgr.email) managerEmail = mgr.email
     }
   }
-  return { agentName: agent.name, agentEmail: agent.email, teamLeaderEmail, managerEmail, conductorName }
+  return {
+    agentName: agent.name,
+    agentEmail: agent.email,
+    teamLeaderEmail,
+    managerEmail,
+    conductorName: conductor.name,
+    conductorEmail: conductor.email,
+    briefingId: briefing!.id as string,
+    googleCalendarEventId: (briefing!.google_calendar_event_id as string | null) ?? null,
+  }
 }
 
 export async function scheduleBriefing(auditId: string, scheduledAt: string): Promise<Result<NotifyInfo>> {
@@ -280,7 +294,19 @@ export async function cancelBriefing(auditId: string): Promise<Result<NotifyInfo
   if (error) return { ok: false, error: friendlyError(error.message, error.code) }
 
   const info = await loadNotifyInfo(auditId)
-  if (!info) return { ok: true, agentName: '', agentEmail: '', teamLeaderEmail: null, managerEmail: null, conductorName: '' }
+  if (!info) {
+    return {
+      ok: true,
+      agentName: '',
+      agentEmail: '',
+      teamLeaderEmail: null,
+      managerEmail: null,
+      conductorName: '',
+      conductorEmail: '',
+      briefingId: '',
+      googleCalendarEventId: null,
+    }
+  }
   return { ok: true, ...info }
 }
 

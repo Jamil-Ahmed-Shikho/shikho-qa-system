@@ -15,6 +15,7 @@
 import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getAuthUser } from '@/lib/auth/auth.service'
+import { getSupabaseAdmin } from '@/lib/supabase/server'
 import { writeAuditLogs } from '@/lib/users/audit-log'
 import {
   sendBriefingCancelledEmail,
@@ -27,8 +28,16 @@ import {
   markAttendance,
   rescheduleBriefing,
   scheduleBriefing,
+  type NotifyInfo,
   type Result,
 } from './briefings.service'
+import { SLOT_MINUTES } from './rules'
+import {
+  calendarSyncEnabled,
+  cancelCoachingCalendarEvent,
+  createCoachingCalendarEvent,
+  patchCoachingCalendarEventTime,
+} from './google-calendar'
 import type { AuthUser } from '@/types/database.types'
 
 type Fail = { ok: false; error: string }
@@ -70,6 +79,44 @@ function sendAfterResponse(actorId: string, auditId: string, kind: string, send:
   })
 }
 
+/** Same shape as sendAfterResponse, for the Google Calendar sync: never blocks the
+ *  response, and a failure is recorded (briefing.calendar_failed) rather than lost.
+ *  A no-op when BRIEFING_CALENDAR_SYNC_MODE isn't 'live'. */
+function syncCalendarAfterResponse(actorId: string, auditId: string, kind: string, sync: () => Promise<void>) {
+  if (!calendarSyncEnabled()) return
+  after(async () => {
+    try {
+      await sync()
+    } catch (err) {
+      console.error(`Briefing calendar sync (${kind}) failed:`, err)
+      await writeAuditLogs([{
+        actor_id: actorId,
+        action: 'briefing.calendar_failed',
+        table_name: 'briefings',
+        record_id: auditId,
+        after_data: { kind, error: err instanceof Error ? err.message : String(err) },
+      }])
+    }
+  })
+}
+
+/** Creates the calendar event and writes its id/Meet link back onto the briefing row. */
+async function createAndStoreCalendarEvent(auditId: string, info: NotifyInfo, scheduledAtIso: string) {
+  const created = await createCoachingCalendarEvent({
+    conductorEmail: info.conductorEmail,
+    conductorName: info.conductorName,
+    agentEmail: info.agentEmail,
+    agentName: info.agentName,
+    teamLeaderEmail: info.teamLeaderEmail,
+    scheduledAtIso,
+    durationMinutes: SLOT_MINUTES,
+  })
+  await getSupabaseAdmin()
+    .from('briefings')
+    .update({ google_calendar_event_id: created.eventId, google_meet_link: created.meetLink })
+    .eq('audit_id', auditId)
+}
+
 export async function loadSchedulerDataAction(
   auditId: string
 ): Promise<{ ok: true; data: Awaited<ReturnType<typeof loadSchedulerData>> } | Fail> {
@@ -100,6 +147,10 @@ export async function scheduleBriefingAction(auditId: string, scheduledAtIso: st
     sendBriefingScheduledEmail(result.agentName, result.agentEmail, result.teamLeaderEmail, scheduledAtIso, result.conductorName)
   )
 
+  syncCalendarAfterResponse(g.actor.profile.id, auditId, 'create', () =>
+    createAndStoreCalendarEvent(auditId, result, scheduledAtIso)
+  )
+
   revalidatePath('/audits')
   return { ok: true }
 }
@@ -123,6 +174,21 @@ export async function rescheduleBriefingAction(auditId: string, scheduledAtIso: 
     sendBriefingRescheduledEmail(result.agentName, result.agentEmail, result.teamLeaderEmail, scheduledAtIso, result.conductorName, result.managerEmail)
   )
 
+  // Move the existing event if one exists; if it fails (e.g. 404 — the event was
+  // deleted outside this system, or never existed because sync was off before),
+  // recreate it fresh rather than leaving the booking un-synced.
+  syncCalendarAfterResponse(g.actor.profile.id, auditId, 'reschedule', async () => {
+    if (result.googleCalendarEventId) {
+      try {
+        await patchCoachingCalendarEventTime(result.conductorEmail, result.googleCalendarEventId, scheduledAtIso, SLOT_MINUTES)
+        return
+      } catch {
+        // fall through to recreate
+      }
+    }
+    await createAndStoreCalendarEvent(auditId, result, scheduledAtIso)
+  })
+
   revalidatePath('/audits')
   return { ok: true }
 }
@@ -144,6 +210,12 @@ export async function cancelBriefingAction(auditId: string): Promise<{ ok: true 
   if (result.agentEmail) {
     sendAfterResponse(g.actor.profile.id, auditId, 'cancelled', () =>
       sendBriefingCancelledEmail(result.agentName, result.agentEmail, result.teamLeaderEmail, result.conductorName, result.managerEmail)
+    )
+  }
+
+  if (result.googleCalendarEventId) {
+    syncCalendarAfterResponse(g.actor.profile.id, auditId, 'cancel', () =>
+      cancelCoachingCalendarEvent(result.conductorEmail, result.googleCalendarEventId!)
     )
   }
 
