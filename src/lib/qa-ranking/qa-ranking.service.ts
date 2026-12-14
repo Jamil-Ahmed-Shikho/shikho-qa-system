@@ -313,10 +313,12 @@ export interface IncentivePayoutRow {
   payoutBdt: number | null
 }
 
-/** qa_incentive_payouts() (schema_128) — Sales Coach's real weekly ৳ payout for one sales week. */
-export async function loadIncentivePayouts(from: Date, to: Date): Promise<IncentivePayoutRow[]> {
+/** qa_incentive_payouts() (schema_128, widened schema_139) — Sales Coach's real ৳ payout for the
+ *  given period. p_view: 'mine' (a qa_auditor's own row only) or 'team' (everyone — the only
+ *  option for super_admin/qa_manager, same My view / Team view shape as loadAuditorRanking). */
+export async function loadIncentivePayouts(from: Date, to: Date, view: QaRankingView = 'team'): Promise<IncentivePayoutRow[]> {
   const supabase = await getSupabaseServer()
-  const { data, error } = await supabase.rpc('qa_incentive_payouts', { p_from: from.toISOString(), p_to: to.toISOString(), p_floor: null })
+  const { data, error } = await supabase.rpc('qa_incentive_payouts', { p_from: from.toISOString(), p_to: to.toISOString(), p_floor: null, p_view: view })
   if (error) throw new Error(`Could not load the Sales Coach payouts: ${error.message}`)
   return (data ?? []).map((r: {
     auditor_id: string; auditor_name: string; total_score: number | null; eligible: boolean

@@ -4,8 +4,8 @@ import { ImpactWeightsForm } from '@/components/admin/qa-ranking/ImpactWeightsFo
 import { getAuthUser } from '@/lib/auth/auth.service'
 import {
   isMissingQaRankingSchema, loadAuditorRanking, loadCoachingTarget, loadDeputyManagers, loadDmWeekly,
-  loadImpactWeights, loadTrainerScores,
-  type AuditorRankingRow, type QaRankingView, type TrainerScoreRow,
+  loadImpactWeights, loadIncentivePayouts, loadTrainerScores,
+  type AuditorRankingRow, type IncentivePayoutRow, type QaRankingView, type TrainerScoreRow,
 } from '@/lib/qa-ranking/qa-ranking.service'
 import { PERIOD_OPTIONS, describeRange, parsePeriod, periodRange, salesWeekStart } from '@/lib/dates/sales-week'
 import { formatUsd } from '@/lib/money/usd'
@@ -79,9 +79,14 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
   // page (Jamil, 2026-12-14) — the last 3 completed sales weeks, same fixed window the Impact
   // Score Portal uses, independent of the period picker above (which is Sales Coach-specific).
   let dmWeeklyRows: { week: Date; row: Awaited<ReturnType<typeof loadDmWeekly>> }[] = []
+  // Sales Coach's own real payout (coached revenue + tier rate + ৳ amount), for the same period
+  // as the ranking table above — was only ever on the separate Impact Score Portal (Jamil,
+  // 2026-12-14). Scoped by the same My view / Team view toggle as the ranking table (schema_139).
+  let payoutRows: IncentivePayoutRow[] = []
   let failure: unknown = null
   try {
     rows = await loadAuditorRanking(range.from, range.to, view)
+    payoutRows = await loadIncentivePayouts(range.from, range.to, view)
     if (!isAuditor) {
       coachingTarget = await loadCoachingTarget()
       impactWeights = await loadImpactWeights()
@@ -98,6 +103,7 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
     if (!isMissingQaRankingSchema(err)) console.error(err)
   }
   const dmWeeklyFlat = dmWeeklyRows.filter((r) => r.row !== null) as { week: Date; row: NonNullable<typeof dmWeeklyRows[number]['row']> }[]
+  const payoutByAuditor = new Map(payoutRows.map((p) => [p.auditorId, p]))
   const sorted = [...rows].sort((a, b) => (b.totalScore ?? -1) - (a.totalScore ?? -1))
   // A metric at weight 0 is still computed (never destroyed) but no longer earns a column on this
   // table — raising its weight above 0 again (ImpactWeightsForm) brings it straight back, no code
@@ -120,8 +126,8 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
         remaining weights are shared out among whatever does apply. Based on which agents are tagged to each
         coach (&ldquo;Sales Coach&rdquo; field on their profile). A coach who also trains agents gets their
         score blended with their Trainer score for that period — see &ldquo;Trainer&apos;s performance&rdquo;
-        below. <b>PIP Recovery</b> is shown separately, for the current calendar month only, since a PIP only
-        really resolves at month-end — it is not part of the Total Score.
+        below. Coached Revenue and Payout are this same period&apos;s real ৳ figures, from the tier the
+        Total Score clears (admin-configurable below).
       </p>
 
       {!isMissingQaRankingSchema(failure) && !isAuditor && (
@@ -173,8 +179,9 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                 {showNewJoinerGrowth && <th style={th} title="Same growth calculation, scoped to agents in their 1st Month or 1-3 Months vintage">New-Joiner Growth %</th>}
                 {showAgentRecovery && <th style={th}>Agent Recovery %</th>}
                 {showZeroSeller && <th style={th}>Zero-Seller %</th>}
-                <th style={th} title="Current calendar month, not the period picker above">PIP Recovery %</th>
                 <th style={th}>Total Score</th>
+                <th style={th}>Coached Revenue</th>
+                <th style={th}>Payout (৳)</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +224,6 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                         {pct(r.zeroSellerRecoveryPct)}
                       </td>
                     )}
-                    <td style={td} title={(r.pipConcludedThisMonth > 0 ? `${r.pipConcludedThisMonth} PIP(s) concluded this month` : 'No PIP has concluded this month yet')}>{pct(r.pipRecoveryPct)}</td>
                     <td style={{ ...td, whiteSpace: 'normal' }}>
                       <div
                         style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}
@@ -232,6 +238,17 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                         )}
                       </div>
                     </td>
+                    {(() => {
+                      const p = payoutByAuditor.get(r.auditorId)
+                      return (
+                        <>
+                          <td style={td}>{p ? dmUsd(p.coachedRevenueUsd) : '—'}</td>
+                          <td style={td} title={p?.eligible ? `${p.payoutRatePct}% tier` : 'Below floor'}>
+                            <b>{p ? `৳${(p.payoutBdt ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })}` : '—'}</b>
+                          </td>
+                        </>
+                      )
+                    })()}
                   </tr>
                 )
               })}
