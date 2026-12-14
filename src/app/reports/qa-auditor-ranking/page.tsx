@@ -3,16 +3,20 @@ import { CoachingTargetForm } from '@/components/admin/qa-ranking/CoachingTarget
 import { ImpactWeightsForm } from '@/components/admin/qa-ranking/ImpactWeightsForm'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import {
-  isMissingQaRankingSchema, loadAuditorRanking, loadCoachingTarget, loadImpactWeights, loadTrainerScores,
+  isMissingQaRankingSchema, loadAuditorRanking, loadCoachingTarget, loadDeputyManagers, loadDmWeekly,
+  loadImpactWeights, loadTrainerScores,
   type AuditorRankingRow, type QaRankingView, type TrainerScoreRow,
 } from '@/lib/qa-ranking/qa-ranking.service'
-import { PERIOD_OPTIONS, describeRange, parsePeriod, periodRange } from '@/lib/dates/sales-week'
+import { PERIOD_OPTIONS, describeRange, parsePeriod, periodRange, salesWeekStart } from '@/lib/dates/sales-week'
 import { formatUsd } from '@/lib/money/usd'
 import Link from 'next/link'
 
+const DAY_MS = 24 * 60 * 60 * 1000
 const th: React.CSSProperties = { textAlign: 'left', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', padding: '6px 6px', borderBottom: '1px solid var(--border)', lineHeight: 1.3 }
 const td: React.CSSProperties = { fontSize: '13px', padding: '8px 6px', borderBottom: '1px solid var(--border)', verticalAlign: 'top', whiteSpace: 'nowrap' }
 const pct = (v: number | null) => (v === null ? '—' : `${v}%`)
+const dmDateLabel = (d: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(d)
+const dmUsd = (v: number | null) => (v === null ? '—' : `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`)
 
 const STATUS_BANDS: { min: number; label: string; color: string }[] = [
   { min: 90, label: 'Outstanding', color: 'var(--status-green)' },
@@ -71,6 +75,10 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
   let coachingTarget: number | null = null
   let impactWeights: Awaited<ReturnType<typeof loadImpactWeights>> = null
   let trainerRows: TrainerScoreRow[] = []
+  // Deputy Manager's own weekly score, shown alongside Sales Coach and Trainer on this same
+  // page (Jamil, 2026-12-14) — the last 3 completed sales weeks, same fixed window the Impact
+  // Score Portal uses, independent of the period picker above (which is Sales Coach-specific).
+  let dmWeeklyRows: { week: Date; row: Awaited<ReturnType<typeof loadDmWeekly>> }[] = []
   let failure: unknown = null
   try {
     rows = await loadAuditorRanking(range.from, range.to, view)
@@ -78,11 +86,18 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
       coachingTarget = await loadCoachingTarget()
       impactWeights = await loadImpactWeights()
       trainerRows = await loadTrainerScores(range.from, range.to)
+      const deputyManagers = await loadDeputyManagers()
+      const thisWeekStart = salesWeekStart(new Date())
+      const dmWeeks = [1, 2, 3].map((n) => new Date(thisWeekStart.getTime() - n * 7 * DAY_MS))
+      for (const dm of deputyManagers) {
+        for (const w of dmWeeks) dmWeeklyRows.push({ week: w, row: await loadDmWeekly(dm.id, w) })
+      }
     }
   } catch (err) {
     failure = err
     if (!isMissingQaRankingSchema(err)) console.error(err)
   }
+  const dmWeeklyFlat = dmWeeklyRows.filter((r) => r.row !== null) as { week: Date; row: NonNullable<typeof dmWeeklyRows[number]['row']> }[]
   const sorted = [...rows].sort((a, b) => (b.totalScore ?? -1) - (a.totalScore ?? -1))
   // A metric at weight 0 is still computed (never destroyed) but no longer earns a column on this
   // table — raising its weight above 0 again (ImpactWeightsForm) brings it straight back, no code
@@ -277,6 +292,51 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                     </tr>
                   )
                 })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {!isMissingQaRankingSchema(failure) && !isAuditor && (
+        <div style={{ marginTop: '28px' }}>
+          <h2 style={{ fontSize: '17px', fontWeight: 600, margin: '0 0 4px' }}>Deputy Manager&apos;s performance</h2>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 14px', maxWidth: '760px' }}>
+            Separate from the Impact Score above, and scored per SALES WEEK rather than the period picker —
+            the last 3 completed sales weeks, same as the Impact Score Portal. Zero-Seller/PIP Coaching and
+            Re-Audit Completion, weighted into a weekly Total Score and paid as a % of coached revenue;
+            TS3P revenue share is a separate, monthly stream — see the Impact Score Portal for weights,
+            tiers and the TS3P table.
+          </p>
+          <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
+              <thead>
+                <tr>
+                  <th style={th}>Sales week</th>
+                  <th style={th}>Deputy Manager</th>
+                  <th style={th}>Zero-Seller %</th>
+                  <th style={th}>PIP %</th>
+                  <th style={th}>Re-Audit %</th>
+                  <th style={th}>Total Score</th>
+                  <th style={th}>Eligible</th>
+                  <th style={th}>Payout</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dmWeeklyFlat.length === 0 ? (
+                  <tr><td style={td} colSpan={8}>No Deputy Manager on record yet.</td></tr>
+                ) : dmWeeklyFlat.map(({ week, row }) => (
+                  <tr key={`${dmDateLabel(week)}-${row.dmId}`}>
+                    <td style={td}>{dmDateLabel(week)}</td>
+                    <td style={td}><b>{row.dmName}</b></td>
+                    <td style={td}>{pct(row.zeroSellerCoachingPct)}</td>
+                    <td style={td}>{pct(row.pipCoachingPct)}</td>
+                    <td style={td}>{pct(row.reauditCompletionPct)}</td>
+                    <td style={td}>{pct(row.totalScore)}</td>
+                    <td style={td}>{row.eligible ? `Yes (${row.payoutRatePct}% tier)` : 'Below floor'}</td>
+                    <td style={td}><b>{dmUsd(row.payoutUsd)}</b></td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

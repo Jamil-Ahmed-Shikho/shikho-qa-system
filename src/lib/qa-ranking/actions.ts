@@ -128,8 +128,6 @@ export async function setTrainerWeightsAction(weights: TrainerWeightsInput): Pro
 export interface IncentiveSettingsInput {
   eligibilityFloor: number
   trainerRevenueSharePct: number
-  dmPayoutRateL2Pct: number
-  dmPayoutRateL3Pct: number
 }
 
 export async function setIncentiveSettingsAction(s: IncentiveSettingsInput): Promise<ActionResult> {
@@ -137,13 +135,12 @@ export async function setIncentiveSettingsAction(s: IncentiveSettingsInput): Pro
   if (!Number.isFinite(s.eligibilityFloor) || s.eligibilityFloor < 0 || s.eligibilityFloor > 100) {
     return { ok: false, error: 'The eligibility floor must be a number between 0 and 100.' }
   }
-  if ([s.trainerRevenueSharePct, s.dmPayoutRateL2Pct, s.dmPayoutRateL3Pct].some((v) => !Number.isFinite(v) || v < 0)) {
-    return { ok: false, error: 'Every rate must be zero or more.' }
+  if (!Number.isFinite(s.trainerRevenueSharePct) || s.trainerRevenueSharePct < 0) {
+    return { ok: false, error: 'The Trainer revenue-share rate must be zero or more.' }
   }
   const supabase = await getSupabaseServer()
   const { error } = await supabase.rpc('set_qa_incentive_settings', {
     p_eligibility_floor: s.eligibilityFloor, p_trainer_revenue_share_pct: s.trainerRevenueSharePct,
-    p_payout_rate_l2_pct: s.dmPayoutRateL2Pct, p_payout_rate_l3_pct: s.dmPayoutRateL3Pct,
   })
   if (error) return { ok: false, error: error.message }
   revalidatePath('/reports/qa-auditor-ranking')

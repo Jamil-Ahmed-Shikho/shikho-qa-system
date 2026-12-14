@@ -347,17 +347,17 @@ export async function loadTrainerWeights(): Promise<TrainerWeights | null> {
 export interface IncentiveSettings {
   eligibilityFloor: number
   trainerRevenueSharePct: number
-  dmPayoutRateL2Pct: number
-  dmPayoutRateL3Pct: number
 }
 
-/** qa_incentive_settings (schema_120) — shared eligibility floor (Sales Coach + Trainer), Trainer's
- *  flat revenue-share %, and Deputy Manager's own TS3P tier rates (75-99% / 100%+ of target). */
+/** qa_incentive_settings (schema_120) — shared eligibility floor (Sales Coach + Trainer) and
+ *  Trainer's flat revenue-share %. (payout_rate_l2_pct/_l3_pct are retired — superseded by
+ *  dm_ts3p_tiers, schema_134/138 — the columns still exist for reference but are no longer
+ *  read or exposed here.) */
 export async function loadIncentiveSettings(): Promise<IncentiveSettings | null> {
   const supabase = await getSupabaseServer()
   const { data, error } = await supabase
     .from('qa_incentive_settings')
-    .select('eligibility_floor, trainer_revenue_share_pct, payout_rate_l2_pct, payout_rate_l3_pct')
+    .select('eligibility_floor, trainer_revenue_share_pct')
     .is('effective_to', null)
     .maybeSingle()
   if (error) throw new Error(`Could not load the incentive settings: ${error.message}`)
@@ -365,8 +365,6 @@ export async function loadIncentiveSettings(): Promise<IncentiveSettings | null>
   return {
     eligibilityFloor: Number(data.eligibility_floor),
     trainerRevenueSharePct: Number(data.trainer_revenue_share_pct),
-    dmPayoutRateL2Pct: Number(data.payout_rate_l2_pct),
-    dmPayoutRateL3Pct: Number(data.payout_rate_l3_pct),
   }
 }
 

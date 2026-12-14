@@ -279,15 +279,9 @@ export default async function ImpactScorePortalPage() {
         )}
         <div style={{ fontSize: '12px', color: 'var(--text-muted)', background: 'var(--surface-1)', borderRadius: 'var(--radius-sm)', padding: '8px 10px', marginBottom: '10px' }}>
           The TL rate has no incentive stream to pay it yet — that&apos;s a separate build for an actual Team Leader role.
-          The &quot;DM TS3P rate&quot; fields below are no longer used by this calculation — they&apos;re kept only for the eligibility floor and the Trainer revenue share.
           Revenue below counts an agent&apos;s real sales in a month even if they&apos;ve since left TS3P — someone with zero real activity that month, and no longer active, is excluded rather than counted as an underperformer.
         </div>
-        {canEdit && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <IncentiveSettingsForm current={incentiveSettings} />
-            <DmUnderperformerForm current={dmDeduction} />
-          </div>
-        )}
+        {canEdit && <DmUnderperformerForm current={dmDeduction} />}
         <div style={{ overflowX: 'auto', marginTop: '10px' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead><tr><th style={th}>Month</th><th style={th}>Deputy Manager</th><th style={th}>Revenue</th><th style={th}>Underperformers</th><th style={th}>Net payout</th></tr></thead>
