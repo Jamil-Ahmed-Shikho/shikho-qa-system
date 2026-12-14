@@ -82,6 +82,7 @@ export default async function AdminDashboardPage() {
         <NavCard href="/admin/review-requests" icon="ti-arrow-back-up" title={waiting ? `Review Requests (${waiting} waiting)` : 'Review Requests'} />
         <NavCard href="/admin/ojt" icon="ti-school" title="OJT Management" />
         <NavCard href="/admin/pip" icon="ti-clipboard-check" title="PIP" />
+        <NavCard href="/admin/dm-coaching" icon="ti-headset" title="Deputy Manager — Coaching & Re-Audit" />
       </DashboardSection>
       <PendingReauditsSection />
 
@@ -101,6 +102,7 @@ export default async function AdminDashboardPage() {
         <NavCard href="/reports/contact-stage" icon="ti-route" title="Contact Stage Audit Coverage" />
         <NavCard href="/reports/campaigns" icon="ti-chart-pie" title="Special Check Report" />
         <NavCard href="/reports/qa-impact" icon="ti-trending-up" title="Coaching Impact & Revenue Growth" />
+        <NavCard href="/reports/impact-score-portal" icon="ti-cash" title="Impact Score Portal" />
         <NavCard href="/reports/qa-oversight" icon="ti-scale" title="Review Request & Calibration Oversight" />
         <NavCard href="/reports/audit-export" icon="ti-file-spreadsheet" title="Raw Audit Data Export" />
       </DashboardSection>

@@ -39,7 +39,7 @@ type Failure = { ok: false; error: string }
 
 type Prepared =
   | { error: string }
-  | { user: AuthUser; audit: { id: string; crm_lead_id: string | null }; payload: MarksPayload }
+  | { user: AuthUser; audit: { id: string; crm_lead_id: string | null; checkMode: string }; payload: MarksPayload }
 
 async function prepare(auditId: string, rawPayload: unknown): Promise<Prepared> {
   const user = await getAuthUser()
@@ -55,14 +55,14 @@ async function prepare(auditId: string, rawPayload: unknown): Promise<Prepared> 
   const supabase = await getSupabaseServer()
   const { data: audit } = await supabase
     .from('audits')
-    .select('id, auditor_id, status, crm_lead_id')
+    .select('id, auditor_id, status, crm_lead_id, check_mode')
     .eq('id', auditId)
     .maybeSingle()
   if (!audit) return { error: 'Audit not found.' }
   if (audit.auditor_id !== user.profile.id) return { error: 'Only the auditor who started this audit can score it.' }
   if (audit.status !== 'draft') return { error: 'This audit has already been submitted and can no longer be changed.' }
 
-  return { user, audit: { id: audit.id, crm_lead_id: audit.crm_lead_id }, payload: parsed.payload }
+  return { user, audit: { id: audit.id, crm_lead_id: audit.crm_lead_id, checkMode: audit.check_mode }, payload: parsed.payload }
 }
 
 // The function's own rules ("Not every parameter has been scored…") are
@@ -130,7 +130,13 @@ export async function submitScorecard(auditId: string, rawPayload: unknown): Pro
   revalidatePath(`/audits/${audit.id}`)
   if (audit.crm_lead_id) revalidatePath(`/audits/leads/${audit.crm_lead_id}`)
 
-  sendAuditEmailsAfterResponse(audit.id, user.profile.id)
+  // A calibration re-audit (schema_126) scores the SAME call a second time, hidden, to check
+  // the original Sales Coach's accuracy -- the agent must never be told "your audit result is
+  // in" about it, and no Red/critical-fatal alert either (that already fired, if at all, for
+  // the ORIGINAL audit). Only a real audit triggers the agent/staff email + notification path.
+  if (audit.checkMode === 'audit') {
+    sendAuditEmailsAfterResponse(audit.id, user.profile.id)
+  }
   return { ok: true, result }
 }
 

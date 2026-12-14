@@ -64,6 +64,12 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
   // (both are about a SCORE, which a Sample Check never has) and no coaching-schedule prompt
   // (§5, confirmed design) — those sections are skipped entirely below, not shown empty.
   const isSampleCheck = audit.check_mode === 'sample_check'
+  // schema_126/136: a Deputy Manager's hidden calibration re-audit DOES get the full rubric
+  // scorecard (unlike a Sample Check) but, like one, has no CAPA flag, Review Request or
+  // coaching-schedule prompt of its own — it's checking the Sales Coach's accuracy on an
+  // already-handled call, not a fresh finding about the agent.
+  const isDmReaudit = audit.check_mode === 'dm_calibration_reaudit'
+  const hidesScoreFollowUps = isSampleCheck || isDmReaudit
 
   // (This page used to fetch the call from the CRM just to read a nested
   // `lead` object — but the CRM's call objects no longer carry one, so that
@@ -77,7 +83,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
   // scheduler sees, before clicking anything, whether a session is already
   // booked and when the last one was. null = it could not be loaded (shown
   // as such — never as "no history", which would invite a double-booking).
-  const canSchedule = !isSampleCheck && !!user && ['qa_auditor', 'qa_manager', 'super_admin'].includes(user.role)
+  const canSchedule = !hidesScoreFollowUps && !!user && ['qa_auditor', 'qa_manager', 'super_admin'].includes(user.role)
   const historyPromise: Promise<CoachingHistoryItem[] | null> =
     canSchedule && audit.status !== 'draft'
       ? loadAgentCoachingHistory(audit.agent_id).catch((err) => {
@@ -124,15 +130,16 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
   )
 
   // CAPA, Review Requests and revisions are all about a SCORE — none of them apply to a Sample
-  // Check, so they're skipped entirely (not loaded, not rendered) rather than shown empty.
-  const capaPromise: Promise<CapaInfo | null> = isSampleCheck ? Promise.resolve(null) : loadCapaInfo({
+  // Check or a Deputy Manager's calibration re-audit, so they're skipped entirely (not loaded,
+  // not rendered) rather than shown empty.
+  const capaPromise: Promise<CapaInfo | null> = hidesScoreFollowUps ? Promise.resolve(null) : loadCapaInfo({
     id: audit.id, agent_id: audit.agent_id, status: audit.status, re_audit_of: audit.re_audit_of ?? null, capa_status: audit.capa_status ?? null,
   }).catch((err) => {
     if (!isMissingCapaSchema(err)) console.error(err)
     return null
   })
   const requestPromise: Promise<{ request: ReviewRequestView | null; failed: boolean }> =
-    isSampleCheck || audit.status === 'draft'
+    hidesScoreFollowUps || audit.status === 'draft'
       ? Promise.resolve({ request: null, failed: false })
       : loadReviewRequestForAudit(audit.id).then(
           (request) => ({ request, failed: false }),
@@ -145,7 +152,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
 
   // If this audit has been REVISED (Q16 — a Review Request's approved re-audit), the revision's
   // own figures are the effective ones to show; the original row itself is never edited (§4).
-  const effectivePromise = isSampleCheck ? Promise.resolve(null) : loadEffectiveResult({
+  const effectivePromise = hidesScoreFollowUps ? Promise.resolve(null) : loadEffectiveResult({
     score_percent: audit.score_percent, passed: audit.passed, critical_fail: audit.critical_fail,
     pass_mark_used: audit.pass_mark_used, submitted_at: audit.submitted_at, overall_feedback: audit.overall_feedback,
     rubric_id: audit.rubric_id, superseded_by: audit.superseded_by ?? null,
@@ -183,6 +190,12 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
       {audit.review_request_id && (
         <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--brand-light)', borderStyle: 'solid', borderWidth: '1px', borderColor: 'var(--brand)', fontSize: '13px', marginBottom: '16px' }}>
           This is a <b>re-audit</b> for a Review Request. Scoring it and submitting works exactly like any other audit.
+        </div>
+      )}
+      {isDmReaudit && (
+        <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--highlight-light, var(--brand-light))', borderStyle: 'solid', borderWidth: '1px', borderColor: 'var(--highlight)', fontSize: '13px', marginBottom: '16px' }}>
+          This is a <b>Deputy Manager calibration re-audit</b> of {agent?.name ?? 'this agent'}&apos;s call — checking the original Sales Coach&apos;s scoring accuracy, not a fresh finding about the agent.
+          Hidden from the agent, and never counted toward audit coverage, CAPA, or a Review Request.
         </div>
       )}
       {audit.superseded_by && (
@@ -370,12 +383,12 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
         </div>
       )}
 
-      {!isSampleCheck && audit.status !== 'draft' && requestInfo.failed && (
+      {!hidesScoreFollowUps && audit.status !== 'draft' && requestInfo.failed && (
         <div role="alert" style={{ fontSize: '13px', color: 'var(--alert)', marginBottom: '20px' }}>
           The Review Request status could not be loaded right now. This does not mean there is none — reload to check before filing one.
         </div>
       )}
-      {!isSampleCheck && audit.status !== 'draft' && !requestInfo.failed && user && (
+      {!hidesScoreFollowUps && audit.status !== 'draft' && !requestInfo.failed && user && (
         <ReviewRequestPanel
           auditId={audit.id}
           auditStatus={audit.status}
@@ -394,7 +407,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
         </div>
       )}
 
-      {!isSampleCheck && audit.status !== 'draft' && (
+      {!hidesScoreFollowUps && audit.status !== 'draft' && (
         <ScheduleCoaching
           auditId={audit.id}
           canSchedule={canSchedule}

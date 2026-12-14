@@ -10,9 +10,10 @@ const FIELDS: { key: keyof ImpactWeightsInput; label: string }[] = [
   { key: 'audit', label: 'Audit %' },
   { key: 'coaching', label: 'Coaching %' },
   { key: 'salesGrowth', label: 'Sales Growth' },
-  { key: 'vintageTarget', label: 'Vintage Target Met %' },
-  { key: 'agentRecovery', label: 'Agent Recovery %' },
-  { key: 'zeroSeller', label: 'Zero-Seller Recovery %' },
+  { key: 'newJoinerGrowth', label: 'New-Joiner Growth %' },
+  { key: 'zeroSeller', label: 'Zero-Seller Recovery % (retired)' },
+  { key: 'agentRecovery', label: 'Agent Recovery % (retired)' },
+  { key: 'vintageTarget', label: 'Vintage Target Met % (retired)' },
 ]
 
 export function ImpactWeightsForm({ current }: { current: ImpactWeights | null }) {
@@ -24,6 +25,7 @@ export function ImpactWeightsForm({ current }: { current: ImpactWeights | null }
     vintageTarget: String(current?.vintageTarget ?? ''),
     agentRecovery: String(current?.agentRecovery ?? ''),
     zeroSeller: String(current?.zeroSeller ?? ''),
+    newJoinerGrowth: String(current?.newJoinerGrowth ?? ''),
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,10 +36,11 @@ export function ImpactWeightsForm({ current }: { current: ImpactWeights | null }
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!sumOk) { setError(`The six weights must add up to 100 — they currently add up to ${sum}.`); return }
+    if (!sumOk) { setError(`The seven weights must add up to 100 — they currently add up to ${sum}.`); return }
     const weights: ImpactWeightsInput = {
       audit: Number(values.audit), coaching: Number(values.coaching), salesGrowth: Number(values.salesGrowth),
       vintageTarget: Number(values.vintageTarget), agentRecovery: Number(values.agentRecovery), zeroSeller: Number(values.zeroSeller),
+      newJoinerGrowth: Number(values.newJoinerGrowth),
     }
     setBusy(true)
     const res = await setImpactWeightsAction(weights)
@@ -49,7 +52,9 @@ export function ImpactWeightsForm({ current }: { current: ImpactWeights | null }
   return (
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-        How much each metric counts toward the Total Score (must add up to 100):
+        How much each metric counts toward the Total Score (must add up to 100). A metric at
+        weight 0 (marked &ldquo;retired&rdquo;) is still computed but no longer shown on the report table
+        below — set it above 0 to bring it straight back.
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'flex-end' }}>
         {FIELDS.map((f) => (

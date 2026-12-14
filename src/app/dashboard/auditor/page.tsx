@@ -59,6 +59,11 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
           description="Audit/coaching progress, channel-wise targets, and the OJT pipeline — My view / Team view."
         />
         <NavCard
+          href="/reports/impact-score-portal"
+          title="Impact Score Portal"
+          description="Just the current parameters, this period's score, and the weekly/monthly payout — Sales Coach, Trainer, Deputy Manager."
+        />
+        <NavCard
           href="/reports/qa-status-overview"
           title="RYG, PIP, Zero-Seller & Fatal Overview"
           description="Who's Red/Yellow/Green, zero-seller streaks, current PIP progress, and critical-fatal audits — My view / Team view."

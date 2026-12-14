@@ -20,8 +20,10 @@ import { sendPipNotificationEmail } from '@/lib/users/mailer'
 import { dhakaDateEndUtc, dhakaDateStartUtc } from '@/lib/dates/sales-week'
 import { fmtDate } from '@/components/pip/pip-display'
 import { agentNotificationHtml, agentNotificationSubject, agentNotificationText, staffNotificationHtml, staffNotificationSubject, staffNotificationText } from './notification-email'
+import { exclusionDigestHtml, exclusionDigestSubject, exclusionDigestText, type ExclusionRow } from './exclusion-digest'
 import { buildAgentNotifications, buildStaffNotifications, type NotifyAgent, type NotifyStaff } from './notifications'
 import { parseNotifyMode, parseNotifyTestRecipients, runNotifySend } from './notification-runner'
+import { loadAuditAlertStaff } from '@/lib/audits/audit-notifications'
 import {
   validateExclusionReason,
   validateFeedback,
@@ -440,6 +442,46 @@ export async function sendPipNotificationsAction(
       }
     }),
   ]
+
+  // ── PIP exclusion digest (2026-12-13) ──────────────────────────────────────────
+  // Jamil's own line manager wants to know, once per cycle at publish time (not
+  // per decision — his explicit pick), which agents were excluded from THIS cycle's
+  // PIP list on a MANAGER'S OWN REQUEST, and why. Scoped to pip_manager_requests
+  // rows that are 'exclude' and 'accepted' for this cycle — never a direct QA
+  // exclude with no Manager request involved (Jamil's own wording: "based on
+  // managers request"). Sent alongside the ordinary publish notifications, as one
+  // more target in the same mode-gated batch, rather than a second button/action.
+  const { data: exclusionRows, error: exclusionErr } = await admin
+    .from('pip_manager_requests')
+    .select(`
+      reason, decided_at,
+      agent:users!pip_manager_requests_agent_id_fkey(name, team_name, site_name),
+      requested_by_user:users!pip_manager_requests_requested_by_fkey(name),
+      decided_by_user:users!pip_manager_requests_decided_by_fkey(name)
+    `)
+    .eq('pip_cycle_id', cycleId)
+    .eq('request_type', 'exclude')
+    .eq('status', 'accepted')
+  if (exclusionErr) console.error('Could not load PIP exclusions for the digest:', exclusionErr.message)
+  const exclusions: ExclusionRow[] = (exclusionRows ?? []).flatMap((r) => {
+    const agent = Array.isArray(r.agent) ? r.agent[0] : r.agent
+    const requestedBy = Array.isArray(r.requested_by_user) ? r.requested_by_user[0] : r.requested_by_user
+    const decidedBy = Array.isArray(r.decided_by_user) ? r.decided_by_user[0] : r.decided_by_user
+    if (!agent || !requestedBy || !decidedBy || !r.decided_at) return []
+    return [{
+      agentName: agent.name as string, teamName: agent.team_name as string | null, siteName: agent.site_name as string | null,
+      reason: r.reason as string, requestedByName: requestedBy.name as string, decidedByName: decidedBy.name as string, decidedAt: r.decided_at as string,
+    }]
+  })
+  if (exclusions.length > 0) {
+    const digestInput = { label, rows: exclusions }
+    const qaStaff = await loadAuditAlertStaff().catch(() => [])
+    const digestCc = qaStaff.map((s) => s.email).filter((e) => e.toLowerCase() !== COO_CC_EMAIL.toLowerCase())
+    targets.push({
+      email: COO_CC_EMAIL,
+      send: () => sendPipNotificationEmail(COO_CC_EMAIL, digestCc, exclusionDigestSubject(digestInput), exclusionDigestHtml(digestInput), exclusionDigestText(digestInput)),
+    })
+  }
 
   const mode = parseNotifyMode(process.env.PIP_NOTIFICATIONS_MODE)
   const result = await runNotifySend(mode, parseNotifyTestRecipients(process.env.PIP_NOTIFICATIONS_TEST_RECIPIENTS), targets)

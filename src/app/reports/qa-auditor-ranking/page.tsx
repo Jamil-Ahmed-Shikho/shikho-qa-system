@@ -3,8 +3,8 @@ import { CoachingTargetForm } from '@/components/admin/qa-ranking/CoachingTarget
 import { ImpactWeightsForm } from '@/components/admin/qa-ranking/ImpactWeightsForm'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import {
-  isMissingQaRankingSchema, loadAuditorRanking, loadCoachingTarget, loadImpactWeights,
-  type AuditorRankingRow, type QaRankingView,
+  isMissingQaRankingSchema, loadAuditorRanking, loadCoachingTarget, loadImpactWeights, loadTrainerScores,
+  type AuditorRankingRow, type QaRankingView, type TrainerScoreRow,
 } from '@/lib/qa-ranking/qa-ranking.service'
 import { PERIOD_OPTIONS, describeRange, parsePeriod, periodRange } from '@/lib/dates/sales-week'
 import { formatUsd } from '@/lib/money/usd'
@@ -70,29 +70,43 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
   let rows: AuditorRankingRow[] = []
   let coachingTarget: number | null = null
   let impactWeights: Awaited<ReturnType<typeof loadImpactWeights>> = null
+  let trainerRows: TrainerScoreRow[] = []
   let failure: unknown = null
   try {
     rows = await loadAuditorRanking(range.from, range.to, view)
     if (!isAuditor) {
       coachingTarget = await loadCoachingTarget()
       impactWeights = await loadImpactWeights()
+      trainerRows = await loadTrainerScores(range.from, range.to)
     }
   } catch (err) {
     failure = err
     if (!isMissingQaRankingSchema(err)) console.error(err)
   }
   const sorted = [...rows].sort((a, b) => (b.totalScore ?? -1) - (a.totalScore ?? -1))
+  // A metric at weight 0 is still computed (never destroyed) but no longer earns a column on this
+  // table — raising its weight above 0 again (ImpactWeightsForm) brings it straight back, no code
+  // change needed either way (Jamil, 2026-11-26).
+  const showAgentRecovery = (impactWeights?.agentRecovery ?? 0) > 0
+  const showNewJoinerGrowth = (impactWeights?.newJoinerGrowth ?? 0) > 0
+  // Zero-Seller Recovery dropped to weight 0 (Line Manager feedback, 2026-12-10) — same
+  // "computed, never destroyed, but off the table once un-weighted" treatment as Agent
+  // Recovery/Vintage Target above. Defaults to shown (true) when weights haven't loaded yet,
+  // matching this column's own pre-existing behaviour, not a silent hide on a load failure.
+  const showZeroSeller = impactWeights === null || impactWeights.zeroSeller > 0
 
   return (
     <div>
       <BackLink href="/dashboard" label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Auditor&apos;s Impact Report</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '740px' }}>
-        A weighted Total Score per QA Auditor, from six metrics — a metric with nothing to measure this period is
-        skipped entirely (never counted as 0), and the remaining weights are shared out among whatever does apply.
-        Based on which agents are tagged to each auditor (&ldquo;QA Auditor&rdquo; field on their profile).
-        <b> PIP Recovery</b> is shown separately, for the current calendar month only, since a PIP only really
-        resolves at month-end — it is not part of the Total Score.
+        A weighted Total Score per Sales Coach, from whichever metrics currently carry weight (admin-configurable
+        below) — a metric with nothing to measure this period is skipped entirely (never counted as 0), and the
+        remaining weights are shared out among whatever does apply. Based on which agents are tagged to each
+        coach (&ldquo;Sales Coach&rdquo; field on their profile). A coach who also trains agents gets their
+        score blended with their Trainer score for that period — see &ldquo;Trainer&apos;s performance&rdquo;
+        below. <b>PIP Recovery</b> is shown separately, for the current calendar month only, since a PIP only
+        really resolves at month-end — it is not part of the Total Score.
       </p>
 
       {!isMissingQaRankingSchema(failure) && !isAuditor && (
@@ -122,14 +136,14 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
       {failure ? (
         isMissingQaRankingSchema(failure) ? (
           <div role="alert" style={{ padding: '16px 20px', borderRadius: 'var(--radius-md)', background: 'var(--highlight-light)', border: '1px solid var(--highlight)', fontSize: '14px' }}>
-            <b>This database change hasn&apos;t been applied yet.</b> Run <code>supabase/schema_093_qa_auditor_impact_report.sql</code> (after 092), then reload.
+            <b>This database change hasn&apos;t been applied yet.</b> Run <code>supabase/schema_093_qa_auditor_impact_report.sql</code> (after 092) and <code>supabase/schema_120_qa_incentive_v2.sql</code> (after 093), then reload.
           </div>
         ) : (
           <div role="alert" style={{ color: 'var(--alert)', fontSize: '14px' }}>Could not be loaded right now. Try again shortly.</div>
         )
       ) : sorted.length === 0 ? (
         <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '32px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
-          {isAuditor && view === 'mine' ? 'You are not marked active as a QA Auditor, or nothing has been recorded for you yet.' : 'No active QA Auditors on record yet.'}
+          {isAuditor && view === 'mine' ? 'You are not marked active as a Sales Coach, or nothing has been recorded for you yet.' : 'No active Sales Coaches on record yet.'}
         </div>
       ) : (
         <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', overflowX: 'auto' }}>
@@ -141,9 +155,9 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                 <th style={th}>Audit %</th>
                 <th style={th}>Coaching %</th>
                 <th style={th}>Growth %</th>
-                <th style={th} title="Vintage-wise weekly USD revenue target">Vintage Target %</th>
-                <th style={th}>Agent Recovery %</th>
-                <th style={th}>Zero-Seller %</th>
+                {showNewJoinerGrowth && <th style={th} title="Same growth calculation, scoped to agents in their 1st Month or 1-3 Months vintage">New-Joiner Growth %</th>}
+                {showAgentRecovery && <th style={th}>Agent Recovery %</th>}
+                {showZeroSeller && <th style={th}>Zero-Seller %</th>}
                 <th style={th} title="Current calendar month, not the period picker above">PIP Recovery %</th>
                 <th style={th}>Total Score</th>
               </tr>
@@ -165,22 +179,41 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                     >
                       {pct(r.salesGrowthPct)}
                     </td>
-                    <td style={td} title="Vintage-wise weekly USD revenue target — total revenue vs. total target across the period">{pct(r.vintageTargetMetPct)}</td>
-                    <td style={td} title="Of agents Red/Yellow just before the period, who's since recovered to Green">{pct(r.agentRecoveryPct)}</td>
-                    <td
-                      style={td}
-                      title={r.zeroSellerWasCount === null
-                        ? 'No agents assigned — nothing to compare'
-                        : `${r.zeroSellerRecoveredCount} of ${r.zeroSellerWasCount} recovered — was a zero-seller just before the period, no longer one by its end`}
-                    >
-                      {pct(r.zeroSellerRecoveryPct)}
-                    </td>
+                    {showNewJoinerGrowth && (
+                      <td
+                        style={td}
+                        title={r.njRevenueNowUsd === null || r.njRevenuePriorUsd === null
+                          ? `${r.newJoinerCount} new-joiner agent(s) — nothing to compare`
+                          : `${formatUsd(r.njRevenueNowUsd)} (${describeRange(range)}) vs ${formatUsd(r.njRevenuePriorUsd)} (${describeRange(priorRange)}), ${r.newJoinerCount} agent(s) in 1st Month / 1-3 Months`}
+                      >
+                        {pct(r.newJoinerGrowthPct)}
+                      </td>
+                    )}
+                    {showAgentRecovery && (
+                      <td style={td} title="Of agents Red/Yellow just before the period, who's since recovered to Green">{pct(r.agentRecoveryPct)}</td>
+                    )}
+                    {showZeroSeller && (
+                      <td
+                        style={td}
+                        title={r.zeroSellerWasCount === null
+                          ? 'No agents assigned — nothing to compare'
+                          : `${r.zeroSellerRecoveredCount} of ${r.zeroSellerWasCount} recovered — was a zero-seller just before the period, no longer one by its end`}
+                      >
+                        {pct(r.zeroSellerRecoveryPct)}
+                      </td>
+                    )}
                     <td style={td} title={(r.pipConcludedThisMonth > 0 ? `${r.pipConcludedThisMonth} PIP(s) concluded this month` : 'No PIP has concluded this month yet')}>{pct(r.pipRecoveryPct)}</td>
                     <td style={{ ...td, whiteSpace: 'normal' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+                      <div
+                        style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}
+                        title={r.hasTrainerActivity ? `Blended: QA score ${pct(r.qaScore)} + Trainer score ${pct(r.trainerScore)}, averaged` : undefined}
+                      >
                         <MiniBar value={r.totalScore} color={status?.color} />
                         {status && (
                           <span style={{ fontSize: '10px', fontWeight: 600, color: status.color, whiteSpace: 'nowrap' }}>{status.label}</span>
+                        )}
+                        {r.hasTrainerActivity && (
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>QA+Trainer blend</span>
                         )}
                       </div>
                     </td>
@@ -189,6 +222,64 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {!isMissingQaRankingSchema(failure) && !isAuditor && trainerRows.length > 0 && (
+        <div style={{ marginTop: '28px' }}>
+          <h2 style={{ fontSize: '17px', fontWeight: 600, margin: '0 0 4px' }}>Trainer&apos;s performance</h2>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 14px', maxWidth: '760px' }}>
+            Separate from the Impact Score above, and scored per OJT COHORT (everyone who started together
+            under the same trainer) rather than per calendar period — a cohort is credited to the week it
+            started, and only scored once every trainee in it has reached a final state, even if that takes a
+            few days into the next week (re-training included). Anyone here who also shows up in the table
+            above (a dual-role auditor) has already had a resolved cohort&apos;s score averaged into their
+            Total Score there — this is where that number comes from.
+          </p>
+          <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
+              <thead>
+                <tr>
+                  <th style={th}>Cohort started</th>
+                  <th style={th}>Trainer</th>
+                  <th style={th}>Trainees</th>
+                  <th style={th} title="Of trainees who reached a certify/not-certify decision (discontinuations excluded here — see Attrition), % certified">Certification %</th>
+                  <th style={th} title="Of all trainees in the cohort, % who discontinued — initial 6-day or during re-training, counted the same">Attrition %</th>
+                  <th style={th} title="Eligible trainees' real revenue vs. the flat $/trainee target, from OJT start to their own resolution date">Revenue Achievement %</th>
+                  <th style={th}>Trainer Score</th>
+                  <th style={th} title="At or above the eligibility floor — only once the cohort has fully resolved">Eligible</th>
+                  <th style={th}>Est. incentive</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trainerRows.map((t) => {
+                  const pending = t.unresolvedTotal > 0
+                  return (
+                    <tr key={`${t.trainerId}-${t.cohortStart}`}>
+                      <td style={td}>{t.cohortStart}</td>
+                      <td style={td}><b>{t.trainerName}</b></td>
+                      <td style={td} title={`${t.eligibleTotal} completed the 6-day OJT of ${t.traineesTotal} who started`}>{t.traineesTotal}</td>
+                      <td style={td} title={`${t.certified} certified of ${t.certified + t.notCertified} who reached a decision`}>{pct(t.certificationPct)}</td>
+                      <td style={td} title={`${t.discontinued} discontinued (any stage) of ${t.certified + t.notCertified + t.discontinued} concluded`}>{pct(t.attritionPct)}</td>
+                      <td
+                        style={td}
+                        title={t.revenueActualUsd === null || t.revenueTargetUsd === null
+                          ? `${t.eligibleTotal} eligible trainee(s) — nothing to compare yet`
+                          : `${formatUsd(t.revenueActualUsd)} earned vs ${formatUsd(t.revenueTargetUsd)} target (${t.eligibleTotal} eligible trainees)`}
+                      >
+                        {pct(t.revenueAchievementPct)}
+                      </td>
+                      <td style={td}>{pending ? <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Still resolving</span> : <MiniBar value={t.trainerScore} />}</td>
+                      <td style={td}>{pending ? '—' : t.eligible ? 'Yes' : 'No'}</td>
+                      <td style={td} title={`${t.revenueSharePct}% of this cohort's own revenue`}>
+                        {pending || t.estimatedIncentiveBdt === null ? '—' : `৳${t.estimatedIncentiveBdt.toLocaleString()}`}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
