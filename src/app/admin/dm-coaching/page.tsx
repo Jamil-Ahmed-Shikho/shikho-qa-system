@@ -100,8 +100,11 @@ function ReauditQueueRow({ r }: { r: DmReauditQueueRow }) {
         )}
       </td>
       <td style={td}>
-        <Link href={`/audits/${r.reauditAuditId}`} style={{ color: 'var(--brand)', fontSize: '12px', textDecoration: 'underline' }}>
-          {r.reauditStatus === 'submitted' ? 'View' : 'Continue scoring'}
+        <Link
+          href={r.reauditStatus === 'submitted' ? `/audits/compare/${r.originalAuditId}/${r.reauditAuditId}?context=dm` : `/audits/${r.reauditAuditId}`}
+          style={{ color: 'var(--brand)', fontSize: '12px', textDecoration: 'underline' }}
+        >
+          {r.reauditStatus === 'submitted' ? 'Compare' : 'Continue scoring'}
         </Link>
       </td>
     </tr>

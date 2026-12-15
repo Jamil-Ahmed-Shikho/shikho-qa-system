@@ -45,7 +45,11 @@ export function ReviewRequestDetails({ r, viewerIsAgent = false }: { r: ReviewRe
               {r.reaudit.status === 'draft' ? (
                 <Link href={`/audits/${r.reaudit.id}`} style={{ color: 'var(--brand)' }}>re-audit in progress →</Link>
               ) : (
-                <>re-audit submitted: {r.reaudit.scorePercent === null ? '—' : `${r.reaudit.scorePercent}%`}{r.reaudit.passed === false ? ' (did not pass)' : ''}</>
+                <>
+                  re-audit submitted: {r.reaudit.scorePercent === null ? '—' : `${r.reaudit.scorePercent}%`}{r.reaudit.passed === false ? ' (did not pass)' : ''}
+                  {' — '}
+                  <Link href={`/audits/compare/${r.auditId}/${r.reaudit.id}?context=review`} style={{ color: 'var(--brand)' }}>compare side by side →</Link>
+                </>
               )}
             </>
           )}
@@ -61,7 +65,8 @@ export function ReviewRequestDetails({ r, viewerIsAgent = false }: { r: ReviewRe
           </div>
           {r.finalOutcome === 'revised' && r.reaudit && (
             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px' }}>
-              The <Link href={`/audits/${r.reaudit.id}`} style={{ color: 'var(--brand)' }}>re-audit</Link> is now the effective result for this audit. The original record is unchanged, kept for history.
+              The <Link href={`/audits/${r.reaudit.id}`} style={{ color: 'var(--brand)' }}>re-audit</Link> is now the effective result for this audit. The original record is unchanged, kept for history —{' '}
+              <Link href={`/audits/compare/${r.auditId}/${r.reaudit.id}?context=review`} style={{ color: 'var(--brand)' }}>compare the two side by side →</Link>
             </div>
           )}
         </div>
