@@ -104,7 +104,7 @@ export default async function OjtManagementPage() {
             {ojt.length === 0 ? <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Nobody in OJT.</div> : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
-                  <thead><tr><th style={th}>Candidate</th><th style={th}>Stage</th><th style={th}>Team Lead</th><th style={th}>Trainer</th><th style={th}>Progress</th><th style={th} /></tr></thead>
+                  <thead><tr><th style={th}>Candidate</th><th style={th}>Stage</th><th style={th}>Team Lead</th><th style={th}>Sales Recruitment &amp; Training</th><th style={th}>Progress</th><th style={th} /></tr></thead>
                   <tbody>{ojt.map((c) => <CandidateRow key={c.agentId} c={c} canAct={canAct} />)}</tbody>
                 </table>
               </div>
@@ -117,7 +117,7 @@ export default async function OjtManagementPage() {
             {retraining.length === 0 ? <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Nobody in re-training.</div> : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
-                  <thead><tr><th style={th}>Candidate</th><th style={th}>Stage</th><th style={th}>Team Lead</th><th style={th}>Trainer</th><th style={th}>Progress</th><th style={th} /></tr></thead>
+                  <thead><tr><th style={th}>Candidate</th><th style={th}>Stage</th><th style={th}>Team Lead</th><th style={th}>Sales Recruitment &amp; Training</th><th style={th}>Progress</th><th style={th} /></tr></thead>
                   <tbody>{retraining.map((c) => <CandidateRow key={c.agentId} c={c} canAct={canAct} />)}</tbody>
                 </table>
               </div>

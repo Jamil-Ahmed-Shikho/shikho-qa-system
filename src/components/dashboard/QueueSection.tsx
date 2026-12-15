@@ -4,6 +4,7 @@ import { groupKey, rankQueue, ratioPct, summarizeTargets, teamGroupOptions, vint
 import { loadOjtCandidates, isMissingOjtSchema, type OjtCandidate } from '@/lib/ojt/ojt.service'
 import { AgentQueueTable } from './AgentQueueTable'
 import { TodayActivityStrip } from '@/components/qa-ranking/TodayActivityStrip'
+import { ImpactScoreGlance } from '@/components/qa-ranking/ImpactScoreGlance'
 
 const card: React.CSSProperties = {
   background: 'var(--paper)', borderStyle: 'solid', borderWidth: '1px', borderColor: 'var(--border)',
@@ -153,13 +154,17 @@ export async function QueueSection({ view, base, team, vintage }: { view: QueueV
 
   return (
     <>
-      <TodayActivityStrip view={view} />
-
-      <section style={card} aria-label="Weekly audit target">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <h2 style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>This week&apos;s audit target</h2>
+      <section style={card} aria-label="Your performance">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '4px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, margin: 0 }}>Your performance</h2>
           <ViewToggle view={view} base={base} team={selectedTeam} vintage={selectedVintage} />
         </div>
+
+        <ImpactScoreGlance />
+
+        <div style={{ borderTop: '1px solid var(--border)', margin: '16px 0 14px' }} />
+
+        <h3 style={{ fontSize: '14px', fontWeight: 600, margin: '0 0 2px' }}>This week&apos;s audit target</h3>
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '4px 0 12px' }}>
           Sales week (Saturday–Friday). {view === 'mine' ? 'Agents assigned to you.' : 'Every agent.'} Audit Target is the sum of each agent&apos;s weekly target, including the +1 bonus. Agents Covered counts agents with at least one audit this week, regardless of how many are still owed.
         </p>
@@ -211,6 +216,8 @@ export async function QueueSection({ view, base, team, vintage }: { view: QueueV
             </table>
           </div>
         )}
+
+        <TodayActivityStrip view={view} />
       </section>
 
       <section style={card} aria-label="Agents to audit">

@@ -75,7 +75,7 @@ function SimpleAuditorTable({ rows }: { rows: AuditorRankingRow[] }) {
       <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '700px' }}>
         <thead>
           <tr>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             <th style={th}>Agents</th>
             <th style={th}>Audits done / target</th>
             <th style={th}>Audit %</th>
@@ -263,7 +263,7 @@ export default async function QaTeamProgressPage({ searchParams }: { searchParam
       <BackLink href="/dashboard" label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>This Week&apos;s QA Progress</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '680px' }}>
-        Audit and coaching progress per auditor, channel-wise audit target vs. completion, who&apos;s currently in
+        Audit and coaching progress per Sales Coach, channel-wise audit target vs. completion, who&apos;s currently in
         OJT or re-training, and (on the Daily tab) a day-by-day breakdown of this sales week so far.
       </p>
 
@@ -287,10 +287,10 @@ export default async function QaTeamProgressPage({ searchParams }: { searchParam
           </div>
 
           <div style={card}>
-            <h2 style={sectionTitle}>Per-auditor progress</h2>
+            <h2 style={sectionTitle}>Per Sales Coach progress</h2>
             <p style={sectionNote}>
               Audit and coaching completion against target, for the selected period.
-              {showAuditorBreakdown && ' Click an auditor to see their agents — the same agent-wise view their own queue and a Team Lead/Manager drill-down already use.'}
+              {showAuditorBreakdown && ' Click a Sales Coach to see their agents — the same agent-wise view their own queue and a Team Lead/Manager drill-down already use.'}
             </p>
             {rankingFailure ? (
               isMissingQaRankingSchema(rankingFailure) ? (
@@ -329,7 +329,7 @@ export default async function QaTeamProgressPage({ searchParams }: { searchParam
             <DailyMetricSwitch metric={metric} makeHref={(m) => `/reports/qa-team-progress?period=${period}&view=${view}&tab=daily&metric=${m}`} />
           </div>
           <p style={sectionNote}>
-            This sales week, Saturday through today — {view === 'mine' ? 'your own counts' : 'sorted by today’s count, lowest first, so a quiet auditor surfaces right away'}.
+            This sales week, Saturday through today — {view === 'mine' ? 'your own counts' : 'sorted by today’s count, lowest first, so a quiet Sales Coach surfaces right away'}.
           </p>
           {dailyFailure ? (
             isMissingQaRankingSchema(dailyFailure) ? (

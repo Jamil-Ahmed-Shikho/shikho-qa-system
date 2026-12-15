@@ -36,7 +36,7 @@ export const TAG_FIELDS = {
   team_leader_id: { label: 'Team Leader', roles: ['team_lead'] as UserRole[] },
   manager_id: { label: 'Manager', roles: ['manager', 'qa_manager'] as UserRole[] },
   quality_auditor_id: { label: 'Sales Coach', roles: ['qa_auditor'] as UserRole[] },
-  trainer_id: { label: 'Trainer', roles: ['super_admin', 'qa_manager', 'manager', 'qa_auditor', 'team_lead'] as UserRole[] },
+  trainer_id: { label: 'Sales Recruitment & Training', roles: ['super_admin', 'qa_manager', 'manager', 'qa_auditor', 'team_lead'] as UserRole[] },
 } as const
 
 export type TagField = keyof typeof TAG_FIELDS

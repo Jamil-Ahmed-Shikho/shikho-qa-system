@@ -140,7 +140,7 @@ function FatalSection({ rows }: { rows: FatalIncidentRow[] }) {
             <th style={th}>Agent</th>
             <th style={th}>Team / Site</th>
             <th style={th}>Fatal item(s)</th>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             <th style={th}>Submitted</th>
             <th style={th}>Lifetime fatals</th>
             <th style={th}></th>
@@ -208,7 +208,7 @@ function PipLiveSection({ rows }: { rows: PipLiveProgressRow[] }) {
             <th style={th}>Agent</th>
             <th style={th}>Team Lead</th>
             <th style={th}>Site</th>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             <th style={th}>Target</th>
             <th style={th}>Achieved so far</th>
             <th style={th}>Remaining</th>

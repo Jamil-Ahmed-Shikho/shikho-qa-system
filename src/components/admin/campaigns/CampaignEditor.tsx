@@ -163,7 +163,7 @@ export function CampaignEditor({ tree, usage }: { tree: CampaignTree; usage: Cam
         )}
       </div>
       <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
-        Each check is a question the auditor answers by picking <b>one</b> option from a fixed list of {OPTION_LIMITS.min}–{OPTION_LIMITS.max} — there is no free-text &ldquo;Other&rdquo;.
+        Each check is a question the Sales Coach answers by picking <b>one</b> option from a fixed list of {OPTION_LIMITS.min}–{OPTION_LIMITS.max} — there is no free-text &ldquo;Other&rdquo;.
       </p>
 
       {visibleChecks.length === 0 && (
@@ -272,7 +272,7 @@ function CheckCard({
                   To ask something different, archive this check and add a new one. You can still edit the note.
                 </div>
               )}
-              <input aria-label="Check note" style={inputStyle} value={description} maxLength={CAMPAIGN_LIMITS.checkDescription} placeholder="Optional note for the auditor" onChange={(e) => setDescription(e.target.value)} />
+              <input aria-label="Check note" style={inputStyle} value={description} maxLength={CAMPAIGN_LIMITS.checkDescription} placeholder="Optional note for the Sales Coach" onChange={(e) => setDescription(e.target.value)} />
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button type="submit" disabled={busy} style={{ ...primaryBtn, padding: '6px 14px', fontSize: '13px', ...(busy ? disabledStyle : {}) }}>Save</button>
                 <button type="button" style={ghostBtn} onClick={() => { setEditing(false); setName(check.name); setDescription(check.description ?? '') }}>Cancel</button>
@@ -470,7 +470,7 @@ function AddCheckForm({
     <form onSubmit={add} style={{ ...card, borderStyle: 'dashed', display: 'flex', flexDirection: 'column', gap: '8px' }}>
       <div style={{ fontSize: '14px', fontWeight: 600 }}>Add a check</div>
       <input aria-label="New check text" style={inputStyle} value={name} maxLength={CAMPAIGN_LIMITS.checkName} placeholder="What should be checked? e.g. “Mentioned the new course launch?”" onChange={(e) => setName(e.target.value)} />
-      <input aria-label="New check note" style={inputStyle} value={description} maxLength={CAMPAIGN_LIMITS.checkDescription} placeholder="Optional note for the auditor" onChange={(e) => setDescription(e.target.value)} />
+      <input aria-label="New check note" style={inputStyle} value={description} maxLength={CAMPAIGN_LIMITS.checkDescription} placeholder="Optional note for the Sales Coach" onChange={(e) => setDescription(e.target.value)} />
       <div>
         <button type="submit" disabled={busy || !name.trim()} style={{ ...primaryBtn, ...(busy || !name.trim() ? disabledStyle : {}) }}>Add check</button>
       </div>

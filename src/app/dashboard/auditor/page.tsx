@@ -50,7 +50,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
         />
         <NavCard
           href="/reports/qa-auditor-ranking"
-          title="Auditor's Impact Report"
+          title="Sales Coach's Impact Report"
           description="Your own weighted Impact Score — audit, coaching, sales growth, vintage revenue targets, Red/Yellow and Zero-Seller recovery — or everyone's."
         />
         <NavCard
@@ -61,7 +61,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
         <NavCard
           href="/reports/impact-score-portal"
           title="Impact Score Portal"
-          description="Just the current parameters, this period's score, and the weekly/monthly payout — Sales Coach, Trainer, Deputy Manager."
+          description="Just the current parameters, this period's score, and the weekly/monthly payout — Sales Coach, Sales Recruitment & Training, Deputy Manager."
         />
         <NavCard
           href="/reports/qa-status-overview"

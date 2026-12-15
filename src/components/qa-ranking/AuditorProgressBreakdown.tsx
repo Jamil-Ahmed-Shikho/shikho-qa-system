@@ -70,7 +70,7 @@ export function AuditorProgressBreakdown({ rows, groups }: { rows: AuditorRankin
         <thead>
           <tr>
             <th style={{ ...th, ...stickyCaretStyle }} />
-            <th style={{ ...th, ...stickyAuditorStyle }}>Auditor</th>
+            <th style={{ ...th, ...stickyAuditorStyle }}>Sales Coach</th>
             <th style={th}>Agents</th>
             <th style={th}>Audits done / target</th>
             <th style={th}>Audit %</th>

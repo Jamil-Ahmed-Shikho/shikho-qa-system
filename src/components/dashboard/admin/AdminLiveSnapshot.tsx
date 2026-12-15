@@ -160,7 +160,7 @@ export async function AdminLiveSnapshot() {
 
       {/* Auditor progress & impact */}
       <div>
-        <SectionHeader title="Auditor progress & impact" href="/reports/qa-auditor-ranking" />
+        <SectionHeader title="Sales Coach progress & impact" href="/reports/qa-auditor-ranking" />
         {auditors.status === 'rejected' ? (
           <LoadFailed />
         ) : auditors.value.length === 0 ? (
@@ -170,7 +170,7 @@ export async function AdminLiveSnapshot() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
               <thead>
                 <tr style={{ background: 'var(--surface-1)', textAlign: 'left' }}>
-                  <th style={th}>Auditor</th>
+                  <th style={th}>Sales Coach</th>
                   <th style={th}>Audits this week</th>
                   <th style={th}>Coaching this week</th>
                   <th style={th}>Total Score</th>

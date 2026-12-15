@@ -114,7 +114,7 @@ export async function setTrainerWeightsAction(weights: TrainerWeightsInput): Pro
   const values = Object.values(weights)
   if (values.some((v) => !Number.isFinite(v) || v < 0 || v > 100)) return { ok: false, error: 'Each weight must be a number between 0 and 100.' }
   const sum = values.reduce((a, b) => a + b, 0)
-  if (Math.abs(sum - 100) > 0.01) return { ok: false, error: `The three Trainer weights must add up to 100 — they currently add up to ${sum}.` }
+  if (Math.abs(sum - 100) > 0.01) return { ok: false, error: `The three Sales Recruitment & Training weights must add up to 100 — they currently add up to ${sum}.` }
   const supabase = await getSupabaseServer()
   const { error } = await supabase.rpc('set_qa_trainer_weights', {
     p_certification: weights.certification, p_revenue: weights.revenue, p_discontinuation: weights.discontinuation,
@@ -136,7 +136,7 @@ export async function setIncentiveSettingsAction(s: IncentiveSettingsInput): Pro
     return { ok: false, error: 'The eligibility floor must be a number between 0 and 100.' }
   }
   if (!Number.isFinite(s.trainerRevenueSharePct) || s.trainerRevenueSharePct < 0) {
-    return { ok: false, error: 'The Trainer revenue-share rate must be zero or more.' }
+    return { ok: false, error: 'The Sales Recruitment & Training revenue-share rate must be zero or more.' }
   }
   const supabase = await getSupabaseServer()
   const { error } = await supabase.rpc('set_qa_incentive_settings', {

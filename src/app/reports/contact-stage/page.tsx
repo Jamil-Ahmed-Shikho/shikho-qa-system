@@ -90,7 +90,7 @@ export default async function ContactStagePage({ searchParams }: { searchParams:
             <ContactStageChart rows={rows} />
           </div>
           <div style={card}>
-            <h2 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>By auditor</h2>
+            <h2 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>By Sales Coach</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
               Number of calls audited per contact stage, and each as a % of that auditor&apos;s own audited calls.
             </p>

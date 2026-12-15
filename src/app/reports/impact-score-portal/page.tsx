@@ -103,7 +103,7 @@ export default async function ImpactScorePortalPage() {
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Impact Score Portal</h1>
         <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, maxWidth: '760px' }}>
           Only the parameters that currently carry weight, the score they produce, and the payout that follows —
-          for Sales Coach, Trainer and Deputy Manager. Every weight and every payout rate below is editable and
+          for Sales Coach, Sales Recruitment &amp; Training and Deputy Manager. Every weight and every payout rate below is editable and
           takes effect from the next computation; a period that already paid is never rewritten.
         </p>
       </div>
@@ -151,9 +151,9 @@ export default async function ImpactScorePortalPage() {
         </div>
       </section>
 
-      {/* ───────── Trainer ───────── */}
+      {/* ───────── Sales Recruitment & Training ───────── */}
       <section style={card}>
-        <h2 style={sectionTitle}>Trainer</h2>
+        <h2 style={sectionTitle}>Sales Recruitment &amp; Training</h2>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Scored per OJT cohort (everyone who started together), paid once the cohort fully resolves — flat % of that cohort&apos;s own revenue.</p>
 
         <h3 style={subTitle}>Parameters &amp; weights</h3>
@@ -164,14 +164,14 @@ export default async function ImpactScorePortalPage() {
 
         <h3 style={subTitle}>Payout rate &amp; eligibility floor</h3>
         <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
-          Flat {incentiveSettings ? `${incentiveSettings.trainerRevenueSharePct}%` : '—'} of a resolved cohort&apos;s revenue, once the Trainer Score clears the shared eligibility floor ({incentiveSettings ? incentiveSettings.eligibilityFloor : '—'}).
+          Flat {incentiveSettings ? `${incentiveSettings.trainerRevenueSharePct}%` : '—'} of a resolved cohort&apos;s revenue, once the Training Score clears the shared eligibility floor ({incentiveSettings ? incentiveSettings.eligibilityFloor : '—'}).
         </div>
         {canEdit && <IncentiveSettingsForm current={incentiveSettings} />}
 
         <h3 style={subTitle}>Cohorts resolved in the last 45 days</h3>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>Cohort started</th><th style={th}>Trainer</th><th style={th}>Trainees</th><th style={th}>Trainer Score</th><th style={th}>Status</th><th style={th}>Est. incentive</th></tr></thead>
+            <thead><tr><th style={th}>Cohort started</th><th style={th}>Sales Recruitment &amp; Training</th><th style={th}>Trainees</th><th style={th}>Training Score</th><th style={th}>Status</th><th style={th}>Est. incentive</th></tr></thead>
             <tbody>
               {trainerRows.length === 0 ? (
                 <tr><td style={td} colSpan={6}>No cohorts in this window.</td></tr>

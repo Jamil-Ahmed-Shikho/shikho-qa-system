@@ -113,7 +113,7 @@ export function DailyActivityTable({ rows, metric }: { rows: DailyActivityRow[];
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             {days.map((d, i) => {
               const { weekday, date } = formatDay(d)
               const isToday = i === days.length - 1

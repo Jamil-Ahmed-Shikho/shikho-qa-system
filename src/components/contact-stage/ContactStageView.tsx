@@ -75,7 +75,7 @@ export function ContactStageTable({ rows }: { rows: ContactStageRow[] }) {
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             {stages.map((s) => <th key={s} style={{ ...th, textAlign: 'center' }}>{s}</th>)}
             <th style={{ ...th, textAlign: 'center' }}>Total</th>
           </tr>
@@ -114,7 +114,7 @@ export function ContactStageTable({ rows }: { rows: ContactStageRow[] }) {
         </tbody>
       </table>
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '10px 0 0' }}>
-        Each auditor&apos;s % is of THEIR OWN audited calls (their row sums to ~100%) — the Total row&apos;s % is of all audited calls
+        Each Sales Coach&apos;s % is of THEIR OWN audited calls (their row sums to ~100%) — the Total row&apos;s % is of all audited calls
         in view. &quot;Not recorded&quot; means the stage wasn&apos;t captured for that call (before this report existed, or a CRM lookup
         failure). Sample Checks are excluded — this counts real audits only.
       </p>

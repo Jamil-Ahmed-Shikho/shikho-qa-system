@@ -9,26 +9,14 @@ import {
 } from '@/lib/qa-ranking/qa-ranking.service'
 import { PERIOD_OPTIONS, describeRange, parsePeriod, periodRange, salesWeekStart } from '@/lib/dates/sales-week'
 import { formatUsd } from '@/lib/money/usd'
+import { impactStatus, pct } from '@/lib/qa-ranking/impact-presentation'
 import Link from 'next/link'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const th: React.CSSProperties = { textAlign: 'left', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', padding: '6px 6px', borderBottom: '1px solid var(--border)', lineHeight: 1.3 }
 const td: React.CSSProperties = { fontSize: '13px', padding: '8px 6px', borderBottom: '1px solid var(--border)', verticalAlign: 'top', whiteSpace: 'nowrap' }
-const pct = (v: number | null) => (v === null ? '—' : `${v}%`)
 const dmDateLabel = (d: Date) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(d)
 const dmUsd = (v: number | null) => (v === null ? '—' : `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`)
-
-const STATUS_BANDS: { min: number; label: string; color: string }[] = [
-  { min: 90, label: 'Outstanding', color: 'var(--status-green)' },
-  { min: 80, label: 'Excellent', color: 'var(--status-green)' },
-  { min: 70, label: 'Good', color: 'var(--brand)' },
-  { min: 60, label: 'Needs Improvement', color: 'var(--highlight)' },
-  { min: -Infinity, label: 'Critical', color: 'var(--alert)' },
-]
-function impactStatus(score: number | null): { label: string; color: string } | null {
-  if (score === null) return null
-  return STATUS_BANDS.find((b) => score >= b.min) ?? null
-}
 
 function MiniBar({ value, color }: { value: number | null; color?: string }) {
   if (value === null) return <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>—</span>
@@ -119,15 +107,15 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
   return (
     <div>
       <BackLink href="/dashboard" label="Dashboard" />
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Auditor&apos;s Impact Report</h1>
+      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Sales Coach&apos;s Impact Report</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '740px' }}>
         A weighted Total Score per Sales Coach, from whichever metrics currently carry weight (admin-configurable
         below) — a metric with nothing to measure this period is skipped entirely (never counted as 0), and the
         remaining weights are shared out among whatever does apply. Based on which agents are tagged to each
         coach (&ldquo;Sales Coach&rdquo; field on their profile). A coach who also trains agents gets their
-        score blended with their Trainer score for that period — see &ldquo;Trainer&apos;s performance&rdquo;
-        below. Coached Revenue and Payout are this same period&apos;s real ৳ figures, from the tier the
-        Total Score clears (admin-configurable below).
+        score blended with their Sales Recruitment &amp; Training score for that period — see &ldquo;Sales
+        Recruitment &amp; Training performance&rdquo; below. Coached Revenue and Payout are this same
+        period&apos;s real ৳ figures, from the tier the Total Score clears (admin-configurable below).
       </p>
 
       {!isMissingQaRankingSchema(failure) && !isAuditor && (
@@ -171,7 +159,7 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
             <thead>
               <tr>
-                <th style={th}>Auditor</th>
+                <th style={th}>Sales Coach</th>
                 <th style={th}>Agents</th>
                 <th style={th}>Audit %</th>
                 <th style={th}>Coaching %</th>
@@ -227,14 +215,14 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
                     <td style={{ ...td, whiteSpace: 'normal' }}>
                       <div
                         style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}
-                        title={r.hasTrainerActivity ? `Blended: QA score ${pct(r.qaScore)} + Trainer score ${pct(r.trainerScore)}, averaged` : undefined}
+                        title={r.hasTrainerActivity ? `Blended: QA score ${pct(r.qaScore)} + Sales Recruitment & Training score ${pct(r.trainerScore)}, averaged` : undefined}
                       >
                         <MiniBar value={r.totalScore} color={status?.color} />
                         {status && (
                           <span style={{ fontSize: '10px', fontWeight: 600, color: status.color, whiteSpace: 'nowrap' }}>{status.label}</span>
                         )}
                         {r.hasTrainerActivity && (
-                          <span style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>QA+Trainer blend</span>
+                          <span style={{ fontSize: '10px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Coach + Training blend</span>
                         )}
                       </div>
                     </td>
@@ -259,26 +247,26 @@ export default async function QaAuditorRankingPage({ searchParams }: { searchPar
 
       {!isMissingQaRankingSchema(failure) && !isAuditor && trainerRows.length > 0 && (
         <div style={{ marginTop: '28px' }}>
-          <h2 style={{ fontSize: '17px', fontWeight: 600, margin: '0 0 4px' }}>Trainer&apos;s performance</h2>
+          <h2 style={{ fontSize: '17px', fontWeight: 600, margin: '0 0 4px' }}>Sales Recruitment &amp; Training performance</h2>
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 14px', maxWidth: '760px' }}>
             Separate from the Impact Score above, and scored per OJT COHORT (everyone who started together
-            under the same trainer) rather than per calendar period — a cohort is credited to the week it
-            started, and only scored once every trainee in it has reached a final state, even if that takes a
-            few days into the next week (re-training included). Anyone here who also shows up in the table
-            above (a dual-role auditor) has already had a resolved cohort&apos;s score averaged into their
-            Total Score there — this is where that number comes from.
+            under the same Sales Recruitment &amp; Training lead) rather than per calendar period — a cohort
+            is credited to the week it started, and only scored once every trainee in it has reached a final
+            state, even if that takes a few days into the next week (re-training included). Anyone here who
+            also shows up in the table above (a dual-role Sales Coach) has already had a resolved
+            cohort&apos;s score averaged into their Total Score there — this is where that number comes from.
           </p>
           <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 10px', overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'auto' }}>
               <thead>
                 <tr>
                   <th style={th}>Cohort started</th>
-                  <th style={th}>Trainer</th>
+                  <th style={th}>Sales Recruitment &amp; Training</th>
                   <th style={th}>Trainees</th>
                   <th style={th} title="Of trainees who reached a certify/not-certify decision (discontinuations excluded here — see Attrition), % certified">Certification %</th>
                   <th style={th} title="Of all trainees in the cohort, % who discontinued — initial 6-day or during re-training, counted the same">Attrition %</th>
                   <th style={th} title="Eligible trainees' real revenue vs. the flat $/trainee target, from OJT start to their own resolution date">Revenue Achievement %</th>
-                  <th style={th}>Trainer Score</th>
+                  <th style={th}>Training Score</th>
                   <th style={th} title="At or above the eligibility floor — only once the cohort has fully resolved">Eligible</th>
                   <th style={th}>Est. incentive</th>
                 </tr>

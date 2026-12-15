@@ -263,7 +263,7 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
             {vintage.detail && <div style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{vintage.detail}</div>}
           </div>
         </InfoCard>
-        <InfoCard title="Auditor">
+        <InfoCard title="Sales Coach">
           <div style={{ fontWeight: 600 }}>{auditor?.name}</div>
           <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{auditor?.email}</div>
         </InfoCard>

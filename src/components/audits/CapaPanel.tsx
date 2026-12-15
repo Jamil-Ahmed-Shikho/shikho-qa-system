@@ -88,7 +88,7 @@ export function CapaPanel({
                 <span style={{ fontSize: '14px' }}>
                   {info.followedBy
                     ? <>A follow-up is in progress: <Link href={`/audits/${info.followedBy.id}`} style={{ color: 'var(--brand)', fontWeight: 600, textDecoration: 'none' }}>open the {info.followedBy.status === 'draft' ? 'draft' : 'audit'}</Link>.</>
-                    : <>No follow-up yet — when {agentName} is audited next, the auditor can link that audit to this one.</>}
+                    : <>No follow-up yet — when {agentName} is audited next, the Sales Coach can link that audit to this one.</>}
                 </span>
               </div>
               {canFlag && !info.followedBy && <UnflagReauditButton auditId={audit.id} />}

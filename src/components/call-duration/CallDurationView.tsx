@@ -79,7 +79,7 @@ export function CallDurationTable({ rows }: { rows: CallDurationRow[] }) {
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             {slabs.map((s) => <th key={s} style={{ ...th, textAlign: 'center' }}>{s}</th>)}
             <th style={{ ...th, textAlign: 'center' }}>Total</th>
             <th style={{ ...th, textAlign: 'center' }}>Total Audited Minutes</th>
@@ -124,7 +124,7 @@ export function CallDurationTable({ rows }: { rows: CallDurationRow[] }) {
         </tbody>
       </table>
       <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '10px 0 0' }}>
-        Each auditor&apos;s % is of THEIR OWN audited calls (their row sums to ~100%) — the Total row&apos;s % is of all audited calls
+        Each Sales Coach&apos;s % is of THEIR OWN audited calls (their row sums to ~100%) — the Total row&apos;s % is of all audited calls
         in view. Total Audited Minutes is the sum of every audited call&apos;s length, this period; Avg Call Duration is that
         divided by the number of calls audited. Sample Checks are excluded — this counts real audits only.
       </p>

@@ -140,7 +140,7 @@ export function ManagerDashboardView({ rollup, managerName, overview }: { rollup
         {overview.fatalIncidents.length === 0 ? <p style={empty}>None in this period.</p> : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '780px' }}>
-              <thead><tr><th style={th}>Agent</th><th style={th}>Fatal item(s)</th><th style={th}>Auditor</th><th style={th}>Submitted</th><th style={th}>Lifetime fatals</th></tr></thead>
+              <thead><tr><th style={th}>Agent</th><th style={th}>Fatal item(s)</th><th style={th}>Sales Coach</th><th style={th}>Submitted</th><th style={th}>Lifetime fatals</th></tr></thead>
               <tbody>
                 {overview.fatalIncidents.map((f) => (
                   <tr key={f.auditId}>

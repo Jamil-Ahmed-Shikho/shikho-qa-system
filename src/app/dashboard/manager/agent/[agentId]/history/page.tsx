@@ -53,7 +53,7 @@ export default async function ManagerAgentAuditHistoryPage({ params }: { params:
       ) : (
         <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 12px', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '480px' }}>
-            <thead><tr><th style={th}>Submitted</th><th style={th}>Auditor</th><th style={th}>Score</th><th style={th}>Result</th>{canOpenAudit && <th style={th} />}</tr></thead>
+            <thead><tr><th style={th}>Submitted</th><th style={th}>Sales Coach</th><th style={th}>Score</th><th style={th}>Result</th>{canOpenAudit && <th style={th} />}</tr></thead>
             <tbody>
               {audits.map((a) => (
                 <tr key={a.id}>

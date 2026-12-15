@@ -126,7 +126,7 @@ function AuditorOutcomesSection({ rows }: { rows: AuditorOutcomeRow[] }) {
       <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '700px' }}>
         <thead>
           <tr>
-            <th style={th}>Auditor</th>
+            <th style={th}>Sales Coach</th>
             <th style={th}>Filed against them</th>
             <th style={th}>Resolved</th>
             <th style={th}>Revised</th>
@@ -292,8 +292,8 @@ export default async function QaOversightPage({ searchParams }: { searchParams: 
           </div>
 
           <div style={card}>
-            <h2 style={sectionTitle}>Auditor outcomes</h2>
-            <p style={sectionNote}>How often each auditor&apos;s OWN original audit gets revised once it&apos;s reviewed — a direct quality signal, not how many re-audits they conducted.</p>
+            <h2 style={sectionTitle}>Sales Coach outcomes</h2>
+            <p style={sectionNote}>How often each Sales Coach&apos;s OWN original audit gets revised once it&apos;s reviewed — a direct quality signal, not how many re-audits they conducted.</p>
             <AuditorOutcomesSection rows={auditorOutcomes} />
           </div>
 

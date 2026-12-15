@@ -33,7 +33,7 @@ export default async function MyAuditsPage() {
       ) : (
         <div style={{ background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 12px', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '560px' }}>
-            <thead><tr><th style={th}>Audited</th><th style={th}>Auditor</th><th style={th}>Score</th><th style={th}>Result</th><th style={th}>Review Request</th><th style={th} /></tr></thead>
+            <thead><tr><th style={th}>Audited</th><th style={th}>Sales Coach</th><th style={th}>Score</th><th style={th}>Result</th><th style={th}>Review Request</th><th style={th} /></tr></thead>
             <tbody>
               {audits.map((a) => (
                 <tr key={a.id}>

@@ -24,7 +24,7 @@ export function CoachingTargetForm({ current }: { current: number | null }) {
 
   return (
     <form onSubmit={submit} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-      <label style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Coaching sessions expected per auditor, per week:</label>
+      <label style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Coaching sessions expected per Sales Coach, per week:</label>
       <input type="number" min={1} step={1} value={value} onChange={(e) => setValue(e.target.value)} style={{ ...inputStyle, width: '90px' }} />
       <button type="submit" disabled={busy} style={{ ...primaryBtn, ...(busy ? disabledStyle : {}) }}>{busy ? 'Saving…' : 'Save'}</button>
       {error && <span role="alert" style={{ fontSize: '13px', color: 'var(--alert)' }}>{error}</span>}

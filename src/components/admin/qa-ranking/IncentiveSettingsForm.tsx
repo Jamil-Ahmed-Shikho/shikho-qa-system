@@ -31,16 +31,16 @@ export function IncentiveSettingsForm({ current }: { current: IncentiveSettings 
   return (
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div style={{ fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 600 }}>
-        Eligibility floor is shared by Sales Coach and Trainer; the Trainer revenue-share rate is Trainer&apos;s flat % of a resolved cohort&apos;s revenue. (The Deputy Manager&apos;s own TS3P rates are set by vintage/level further down, not here.)
+        Eligibility floor is shared by Sales Coach and Sales Recruitment &amp; Training; the revenue-share rate is Sales Recruitment &amp; Training&apos;s flat % of a resolved cohort&apos;s revenue. (The Deputy Manager&apos;s own TS3P rates are set by vintage/level further down, not here.)
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'flex-end' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
-          Eligibility floor (Sales Coach + Trainer)
+          Eligibility floor (Sales Coach + Sales Recruitment &amp; Training)
           <input type="number" min={0} max={100} step={1} value={values.eligibilityFloor}
             onChange={(e) => setValues((v) => ({ ...v, eligibilityFloor: e.target.value }))} style={{ ...inputStyle, width: '90px' }} />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
-          Trainer revenue share %
+          Sales Recruitment &amp; Training revenue share %
           <input type="number" min={0} step={0.1} value={values.trainerRevenueSharePct}
             onChange={(e) => setValues((v) => ({ ...v, trainerRevenueSharePct: e.target.value }))} style={{ ...inputStyle, width: '90px' }} />
         </label>

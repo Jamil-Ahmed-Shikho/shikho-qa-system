@@ -86,7 +86,7 @@ export default async function CampaignReportPage({ searchParams }: { searchParam
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '4px' }}>
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0 }}>Special Check Report</h1>
         {/* Managing Special Checks (/admin/campaigns) is Super Admin/QA Manager only (§4 Part B1)
-            — every other role this report is open to (QA Auditor, Team Lead, Manager) can't reach
+            — every other role this report is open to (Sales Coach, Team Lead, Manager) can't reach
             it, so the link is hidden for them rather than shown and then blocked. */}
         {canManageCampaigns && (
           <Link href="/admin/campaigns" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
@@ -139,9 +139,9 @@ export default async function CampaignReportPage({ searchParams }: { searchParam
             {participants.agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </Field>
-        <Field label="QA auditor">
+        <Field label="Sales Coach">
           <select name="auditor" defaultValue={sp.auditor ?? ''} style={selectStyle}>
-            <option value="">All auditors</option>
+            <option value="">All Sales Coaches</option>
             {participants.auditors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </Field>
