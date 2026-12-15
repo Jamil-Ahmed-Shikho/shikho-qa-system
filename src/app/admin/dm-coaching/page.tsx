@@ -140,8 +140,9 @@ async function DmCoachingSections({ dmId }: { dmId: string }) {
       <div style={card}>
         <h2 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>Who needs coaching</h2>
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 12px' }}>
-          Active Zero-Sellers and approved PIP candidates on your owned team(s). Logging a session is what Zero-Seller
-          Coaching % / PIP Coaching % are scored from (Impact Score Portal).
+          Active Zero-Sellers across Telesales (Dhaka, Jashore) and TS3P, plus approved PIP candidates on your
+          owned team(s). Logging a session is what Zero-Seller Coaching % / PIP Coaching % are scored from
+          (Impact Score Portal).
         </p>
         {candidates === null ? (
           <p style={{ fontSize: '13px', color: 'var(--alert)' }}>Could not load this list right now — reload to try again.</p>
@@ -176,8 +177,9 @@ async function DmCoachingSections({ dmId }: { dmId: string }) {
       <div style={card}>
         <h2 style={{ fontSize: '15px', fontWeight: 600, margin: '0 0 4px' }}>Assign a calibration re-audit</h2>
         <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 12px' }}>
-          Recent real audits on your team, not yet assigned. Scoring the re-audit yourself (hidden from the agent)
-          is what Re-Audit Completion % is scored from.
+          Recent real audits scored by a Sales Coach (never a Team Lead&apos;s own self-audit), across every
+          channel — Telesales, CX, Retention, TS3P — not yet assigned. Scoring the re-audit yourself (hidden from
+          the agent) is what Re-Audit Completion % is scored from.
         </p>
         {reauditCandidates === null ? (
           <p style={{ fontSize: '13px', color: 'var(--alert)' }}>Could not load recent audits right now — reload to try again.</p>
