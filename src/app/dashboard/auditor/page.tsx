@@ -5,6 +5,7 @@ import { getAuthUser } from '@/lib/auth/auth.service'
 import { CalibrationSection } from '@/components/dashboard/CalibrationSection'
 import { NavCard } from '@/components/dashboard/NavCard'
 import { QueueSection } from '@/components/dashboard/QueueSection'
+import { canManageQuizzes } from '@/lib/quiz/quiz.service'
 
 export default async function AuditorDashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; team?: string; vintage?: string }> }) {
   const user = await getAuthUser()
@@ -13,6 +14,8 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
   const view = sp.view === 'mine' || sp.view === 'team' ? sp.view : user?.role === 'qa_auditor' ? 'mine' : 'team'
   // A QA Auditor sees their own schedule; a QA Manager / Admin opening this page sees everyone's.
   const audience = user?.role === 'qa_auditor' ? 'auditor' : 'org'
+  // Daily Quizzes (schema_141): only people given the per-user switch (or an admin) see the card.
+  const showQuizzes = await canManageQuizzes().catch(() => false)
   return (
     <div>
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Sales Coach Dashboard</h1>
@@ -23,6 +26,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
       <QueueSection view={view} base="/dashboard/auditor" team={sp.team} vintage={sp.vintage} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '24px' }}>
+        {showQuizzes && <NavCard href="/quizzes" title="Daily Quizzes" description="Question bank, quiz schedule and who takes them." />}
         <NavCard
           href="/calibration"
           title="Calibration sessions"

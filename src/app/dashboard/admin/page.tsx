@@ -81,6 +81,7 @@ export default async function AdminDashboardPage() {
       <DashboardSection title="Action Needed" icon="ti-alert-triangle" description="Things waiting on a decision.">
         <NavCard href="/admin/review-requests" icon="ti-arrow-back-up" title={waiting ? `Review Requests (${waiting} waiting)` : 'Review Requests'} />
         <NavCard href="/admin/ojt" icon="ti-school" title="OJT Management" />
+        <NavCard href="/quizzes" icon="ti-writing" title="Daily Quizzes" />
         <NavCard href="/admin/pip" icon="ti-clipboard-check" title="PIP" />
         <NavCard href="/admin/dm-coaching" icon="ti-headset" title="Deputy Manager — Coaching & Re-Audit" />
       </DashboardSection>

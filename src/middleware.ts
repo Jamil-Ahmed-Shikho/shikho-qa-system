@@ -49,6 +49,13 @@ const ROLE_ROUTES: Record<string, string[]> = {
   // An agent's own submitted audits + the place to dispute one (Step 5). Agents only: the page
   // is written for them (it hides QA-internal detail), and RLS limits it to their own audits anyway.
   '/my-audits': ['agent'],
+  // Daily Quizzes (schema_141). Agents take them; managing them is gated in /quizzes/layout.tsx
+  // (Super Admin / Deputy Manager, plus anyone with the per-user can_manage_quizzes switch — hence
+  // qa_auditor is let through the route, then checked for real by the layout and RLS).
+  '/my-quizzes': ['agent'],
+  '/quizzes': ['super_admin', 'qa_manager', 'qa_auditor'],
+  // Quiz leaderboard (schema_142): everyone signed in may look — it is a company-wide board by design.
+  '/leaderboard': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent'],
 }
 
 export async function middleware(request: NextRequest, event: NextFetchEvent) {

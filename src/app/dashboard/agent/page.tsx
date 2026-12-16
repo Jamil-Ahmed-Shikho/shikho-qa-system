@@ -2,6 +2,7 @@ import { PlaceholderDashboard } from '@/components/dashboard/PlaceholderDashboar
 import { AgentDashboardView } from '@/components/dashboard/AgentDashboardView'
 import { BriefingsSection } from '@/components/dashboard/BriefingsSection'
 import { MyPipSection } from '@/components/dashboard/MyPipSection'
+import { QuizSection } from '@/components/dashboard/QuizSection'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { loadAgentDashboard } from '@/lib/agents/agent-dashboard.service'
 
@@ -25,6 +26,7 @@ export default async function AgentDashboardPage() {
 
   return (
     <div>
+      <QuizSection />
       {failed || !dashboard ? (
         <div role="alert" style={{ padding: '16px 20px', borderRadius: 'var(--radius-md)', background: 'var(--alert-light)', border: '1px solid var(--alert)', color: 'var(--alert)', fontSize: '14px', marginBottom: '20px' }}>
           Your performance summary could not be loaded right now. This does not mean there is nothing to show — try reloading shortly.
