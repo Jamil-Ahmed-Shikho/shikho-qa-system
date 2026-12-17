@@ -102,6 +102,7 @@ export interface AttemptView {
   started_at: string
   deadline_at: string
   server_now: string
+  window_end: string
   total: number
   score: number | null
   score_percent: number | null

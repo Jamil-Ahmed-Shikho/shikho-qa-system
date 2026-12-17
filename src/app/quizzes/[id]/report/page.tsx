@@ -40,19 +40,19 @@ export default async function QuizReportPage({ params }: { params: Promise<{ id:
       </p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
         {kpi('Attendance', `${att}%`, att >= 80 ? 'var(--status-green)' : att >= 60 ? 'var(--highlight)' : 'var(--alert)')}
-        {kpi('Took it', `${r.totals.attempted}/${r.totals.audience}`, 'var(--brand)')}
-        {kpi('Avg score (took it)', fmt(r.totals.avg_attended), 'var(--brand)')}
+        {kpi('Attended', `${r.totals.attempted}/${r.totals.audience}`, 'var(--brand)')}
+        {kpi('Avg score (attended)', fmt(r.totals.avg_attended), 'var(--brand)')}
         {kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), 'var(--accent)')}
         {kpi('Avg time', fmtSecs(r.totals.avg_secs), 'var(--text-primary)')}
       </div>
 
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>By site</h2>
-        {table(['Site', 'Took it', 'Attendance', 'Avg (took it)', 'Avg (all)'], r.by_site.map((s) => [s.site, `${s.attempted}/${s.audience}`, `${attendancePct(s.attempted, s.audience)}%`, fmt(s.avg_attended), fmt(s.avg_all)]))}
+        {table(['Site', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_site.map((s) => [s.site, `${s.attempted}/${s.audience}`, `${attendancePct(s.attempted, s.audience)}%`, fmt(s.avg_attended), fmt(s.avg_all)]))}
       </div>
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>By Team Lead</h2>
-        {table(['Team Lead', 'Site', 'Took it', 'Attendance', 'Avg (took it)', 'Avg (all)'], r.by_tl.map((t) => [t.tl_name, t.site, `${t.attempted}/${t.audience}`, <span key="a" style={{ color: attendancePct(t.attempted, t.audience) < 60 ? 'var(--alert)' : undefined, fontWeight: attendancePct(t.attempted, t.audience) < 60 ? 700 : 400 }}>{attendancePct(t.attempted, t.audience)}%</span>, fmt(t.avg_attended), fmt(t.avg_all)]))}
+        {table(['Team Lead', 'Site', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_tl.map((t) => [t.tl_name, t.site, `${t.attempted}/${t.audience}`, <span key="a" style={{ color: attendancePct(t.attempted, t.audience) < 60 ? 'var(--alert)' : undefined, fontWeight: attendancePct(t.attempted, t.audience) < 60 ? 700 : 400 }}>{attendancePct(t.attempted, t.audience)}%</span>, fmt(t.avg_attended), fmt(t.avg_all)]))}
       </div>
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Absent — scored 0 ({r.totals.audience - r.totals.attempted})</h2>

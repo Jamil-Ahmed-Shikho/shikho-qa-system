@@ -58,11 +58,11 @@ export function quizReportHtml(r: QuizReport, url: string | null): string {
 
   const body = `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="6" style="border-collapse:separate"><tr>
-${kpi('Attendance', `${att}%`, attColor)}${kpi('Avg score (took it)', fmt(r.totals.avg_attended), BRAND.indigo)}${kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), BRAND.magenta)}${kpi('Avg time', fmtSecs(r.totals.avg_secs), BRAND.ink)}
+${kpi('Attendance', `${att}%`, attColor)}${kpi('Avg score (attended)', fmt(r.totals.avg_attended), BRAND.indigo)}${kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), BRAND.magenta)}${kpi('Avg time', fmtSecs(r.totals.avg_secs), BRAND.ink)}
 </tr></table>
-<p style="font-size:12.5px;color:${BRAND.muted};margin:8px 0 0">${r.totals.attempted} of ${r.totals.audience} agents took it · live ${escapeHtml(formatDhakaDateTime(r.quiz.window_start))} – ${escapeHtml(formatDhakaDateTime(r.quiz.window_end))} · ${r.quiz.question_count} questions · ${Math.round(r.quiz.duration_seconds / 60)} min</p>
-${h('By site')}${table(['Site', 'Took it', 'Attendance', 'Avg (took it)', 'Avg (all)'], siteRows)}
-${h('By Team Lead')}${table(['Team Lead', 'Site', 'Took it', 'Avg (took it)', 'Avg (all)'], tlRows)}
+<p style="font-size:12.5px;color:${BRAND.muted};margin:8px 0 0">${r.totals.attempted} of ${r.totals.audience} agents attended · live ${escapeHtml(formatDhakaDateTime(r.quiz.window_start))} – ${escapeHtml(formatDhakaDateTime(r.quiz.window_end))} · ${r.quiz.question_count} questions · ${Math.round(r.quiz.duration_seconds / 60)} min</p>
+${h('By site')}${table(['Site', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], siteRows)}
+${h('By Team Lead')}${table(['Team Lead', 'Site', 'Attended', 'Avg (attended)', 'Avg (all)'], tlRows)}
 ${h('Absent — scored 0')}${absentBlock}
 ${r.top.length ? h('Top scorers') + table(['#', 'Agent', 'Team Lead', 'Score', 'Time'], topRows) : ''}
 ${r.hardest.length ? h('Hardest questions') + table(['Question', 'Result'], hardRows) : ''}
@@ -73,7 +73,7 @@ ${url ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(url)
 export function quizReportText(r: QuizReport, url: string | null): string {
   const L: string[] = [
     `Daily Quiz Report — ${r.quiz.title}`,
-    `Attendance ${attendancePct(r.totals.attempted, r.totals.audience)}% (${r.totals.attempted} of ${r.totals.audience}) · avg score ${fmt(r.totals.avg_attended)} (took it) / ${fmt(r.totals.avg_all)} (all, absent = 0) · avg time ${fmtSecs(r.totals.avg_secs)}`,
+    `Attendance ${attendancePct(r.totals.attempted, r.totals.audience)}% (${r.totals.attempted} of ${r.totals.audience}) · avg score ${fmt(r.totals.avg_attended)} (attended) / ${fmt(r.totals.avg_all)} (all, absent = 0) · avg time ${fmtSecs(r.totals.avg_secs)}`,
     '', 'BY SITE',
     ...r.by_site.map((s) => `  ${s.site}: ${s.attempted}/${s.audience} (${attendancePct(s.attempted, s.audience)}%) · avg ${fmt(s.avg_attended)} / all ${fmt(s.avg_all)}`),
     '', 'BY TEAM LEAD',

@@ -5,6 +5,7 @@ import { QuizRunner } from '@/components/quiz/QuizRunner'
 import { card } from '@/components/quiz/ui'
 import { BadgePill } from '@/components/quiz/BadgePill'
 import { badgeFor } from '@/lib/quiz/badges'
+import { formatDhakaDateTime } from '@/lib/dates/format'
 import { loadAttemptReview, loadAttemptView, loadBadgeBands } from '@/lib/quiz/quiz.service'
 
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,7 @@ export default async function AttemptPage({ params }: { params: Promise<{ attemp
 
   const { review, locked } = await loadAttemptReview(attemptId)
   const bands = await loadBadgeBands().catch(() => [])
+  const minsLeft = Math.ceil((new Date(view.window_end).getTime() - Date.now()) / 60000)
   const badge = view.score_percent !== null ? badgeFor(bands, view.score_percent) : null
   return (
     <div>
@@ -38,7 +40,13 @@ export default async function AttemptPage({ params }: { params: Promise<{ attemp
         <div style={{ marginTop: '12px' }}><Link href="/leaderboard" style={{ fontSize: '14px', fontWeight: 600, color: 'var(--brand)' }}>See the leaderboard →</Link></div>
       </div>
 
-      {locked && <div style={{ ...card, fontSize: '14px', color: 'var(--text-secondary)' }}>Your answers and the correct ones will show here once the quiz window closes, so nobody sees them before everyone has had a chance to take it.</div>}
+      {locked && (
+        <div style={{ ...card, fontSize: '14px', color: 'var(--text-secondary)', background: 'var(--brand-light)' }}>
+          <div style={{ fontWeight: 700, color: 'var(--brand)', marginBottom: '4px' }}>Quiz submitted ✓</div>
+          {minsLeft > 0 ? `Come back in about ${minsLeft} minute${minsLeft === 1 ? '' : 's'} (after ${formatDhakaDateTime(view.window_end)}) to see the correct answers.` : 'Come back in a moment to see the correct answers.'}
+          {' '}They stay hidden until the quiz window closes, so nobody sees them before everyone has had a chance to attend.
+        </div>
+      )}
 
       {review && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
