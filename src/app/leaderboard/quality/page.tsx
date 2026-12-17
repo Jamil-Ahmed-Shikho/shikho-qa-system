@@ -23,14 +23,14 @@ export default async function CallQualityLeaderboardPage({ searchParams }: { sea
   let rows: Awaited<ReturnType<typeof loadCallQualityLeaderboard>> | null = null
   try { rows = await loadCallQualityLeaderboard(period, channel) } catch (err) { console.error(err) }
   const me = rows?.find((r) => r.is_me) ?? null
-  const min = rows?.[0]?.min_audits ?? (period === 'month' ? 4 : 2)
+  const min = rows?.[0]?.min_audits ?? 1
   const periodLabel = QUALITY_PERIODS.find((p) => p.value === period)?.label
   return (
     <div>
       <BackLink href={user?.role === 'agent' ? '/dashboard/agent' : '/dashboard'} label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Leaderboard</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
-        Call Quality ranks agents{channel ? ` in ${channel}` : ''} by the average score of their audited calls. You need at least {min} audits in the period to be ranked.
+        Call Quality ranks agents{channel ? ` in ${channel}` : ''} by the average score of their audited calls. You need at least {min} audited {min === 1 ? "call" : "calls"} in the period to be ranked.
       </p>
       <LeaderboardTabs active="quality" />
       {!isAgent && (
@@ -54,7 +54,7 @@ export default async function CallQualityLeaderboardPage({ searchParams }: { sea
           )}
           <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
             <div style={{ padding: '12px 18px', fontSize: '14px', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Top 10 · {channel ?? 'All channels'} · {periodLabel}</div>
-            {rows.length === 0 && <div style={{ padding: '26px 18px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>Nobody has {min}+ audits in this period yet.</div>}
+            {rows.length === 0 && <div style={{ padding: '26px 18px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>Nobody has an audited call in this period yet.</div>}
             {rows.filter((r) => r.rank <= 10).map((r) => (
               <div key={r.agent_id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '11px 18px', borderTop: '1px solid var(--border)', background: r.is_me ? 'var(--brand-light)' : 'transparent' }}>
                 <div style={{ width: '34px', textAlign: 'center', fontSize: r.rank <= 3 ? '20px' : '14px', fontWeight: 700, color: 'var(--text-secondary)' }}>{medal(r.rank)}</div>
@@ -73,7 +73,7 @@ export default async function CallQualityLeaderboardPage({ searchParams }: { sea
               </div>
             )}
           </div>
-          {user?.role === 'agent' && !me && <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '12px' }}>You are not ranked yet — you need {min} audited calls in this period.</p>}
+          {user?.role === 'agent' && !me && <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginTop: '12px' }}>You are not ranked yet — you need at least {min} audited {min === 1 ? "call" : "calls"} in this period.</p>}
         </>
       )}
     </div>

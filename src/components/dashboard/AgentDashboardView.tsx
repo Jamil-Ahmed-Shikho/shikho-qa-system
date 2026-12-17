@@ -71,7 +71,7 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
         <div style={card}>
           <SectionTitle>Recent audits</SectionTitle>
           {scoreTrend.length === 0 && <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>No audits yet.</p>}
-          {[...scoreTrend].reverse().slice(0, 3).map((t) => (
+          {[...scoreTrend].reverse().slice(0, 5).map((t) => (
             <Link key={t.auditId} href={`/my-audits/${t.auditId}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderTop: '1px solid var(--border)', textDecoration: 'none', color: 'inherit' }}>
               <span style={{ flex: 1, fontSize: '13.5px' }}>{shortDate(t.submittedAt)}{t.auditorName ? ` · ${t.auditorName}` : ''}</span>
               <Pill ok={t.passed === true && !t.criticalFail}>{t.criticalFail ? 'Fatal' : t.passed ? 'Pass' : 'Fail'}</Pill>
