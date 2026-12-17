@@ -144,3 +144,54 @@ export async function cancelCoachingCalendarEvent(conductorEmail: string, eventI
     throw err
   }
 }
+
+// ---------------- Daily Quiz invites (plain events: no Meet link) ----------------
+
+/** Quiz calendar invites have their OWN switch: QUIZ_CALENDAR_SYNC_MODE=live (unset = nothing happens). */
+export function quizCalendarSyncEnabled(): boolean {
+  return process.env.QUIZ_CALENDAR_SYNC_MODE === 'live'
+}
+
+export interface PlainEventInput {
+  organizerEmail: string
+  summary: string
+  description: string
+  startIso: string
+  endIso: string
+  attendees: string[]
+}
+
+/** Creates a plain event (no conference) as the organizer; guests can't see each other or edit it. */
+export async function createPlainCalendarEvent(input: PlainEventInput): Promise<string> {
+  const calendar = await calendarClient(input.organizerEmail)
+  const res = await calendar.events.insert({
+    calendarId: 'primary',
+    sendUpdates: 'all',
+    requestBody: {
+      summary: input.summary,
+      description: input.description,
+      start: { dateTime: new Date(input.startIso).toISOString() },
+      end: { dateTime: new Date(input.endIso).toISOString() },
+      attendees: input.attendees.map((email) => ({ email })),
+      guestsCanSeeOtherGuests: false,
+      guestsCanInviteOthers: false,
+      guestsCanModify: false,
+      reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] },
+    },
+  })
+  if (!res.data.id) throw new Error('Calendar API did not return an event id.')
+  return res.data.id
+}
+
+/** Deletes any event we created (404/410 = already gone = success), notifying guests. */
+export async function deleteCalendarEvent(organizerEmail: string, eventId: string): Promise<void> {
+  const calendar = await calendarClient(organizerEmail)
+  try {
+    await calendar.events.delete({ calendarId: 'primary', eventId, sendUpdates: 'all' })
+  } catch (err) {
+    const status = (err as { code?: number; response?: { status?: number } })?.code
+      ?? (err as { response?: { status?: number } })?.response?.status
+    if (status === 404 || status === 410) return
+    throw err
+  }
+}

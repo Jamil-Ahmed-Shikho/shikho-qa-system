@@ -3,7 +3,8 @@ import { BackLink } from '@/components/common/BackLink'
 import { SendReportButton } from '@/components/quiz/SendReportButton'
 import { card } from '@/components/quiz/ui'
 import { formatDhakaDateTime } from '@/lib/dates/format'
-import { attendancePct, fmt, fmtSecs } from '@/lib/quiz/report'
+import { attendancePct, fmt, fmtSecs, toLeaders } from '@/lib/quiz/report'
+import { loadLeaderboard } from '@/lib/quiz/quiz.service'
 import { loadQuizReport, loadQuizReportSendLog } from '@/lib/quiz/report.service'
 
 export const dynamic = 'force-dynamic'
@@ -17,6 +18,7 @@ export default async function QuizReportPage({ params }: { params: Promise<{ id:
   const r = await loadQuizReport(id)
   if (!r) notFound()
   const log = await loadQuizReportSendLog(id)
+  const leaders = toLeaders(await loadLeaderboard('week').catch(() => []))
   const att = attendancePct(r.totals.attempted, r.totals.audience)
   const kpi = (l: string, v: string, c: string) => (
     <div style={{ ...card, flex: 1, minWidth: '130px', textAlign: 'center', padding: '12px' }}>
@@ -56,13 +58,19 @@ export default async function QuizReportPage({ params }: { params: Promise<{ id:
       </div>
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Absent — scored 0 ({r.totals.audience - r.totals.attempted})</h2>
-        {r.absentees.length === 0 ? <p style={{ margin: 0, fontSize: '14px', color: 'var(--status-green)' }}>Everyone took the quiz.</p> : table(['Agent', 'Team Lead', 'Site'], r.absentees.map((a) => [a.name, a.tl_name, a.site]))}
+        {r.absentees.length === 0 ? <p style={{ margin: 0, fontSize: '14px', color: 'var(--status-green)' }}>Everyone attended.</p> : table(['Agent', 'Team Lead', 'Site'], r.absentees.map((a) => [a.name, a.tl_name, a.site]))}
         {r.totals.audience - r.totals.attempted > r.absentees.length && <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '8px 0 0' }}>Showing the first {r.absentees.length}.</p>}
       </div>
       {r.top.length > 0 && (
         <div style={{ ...card, marginBottom: '16px' }}>
           <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Top scorers</h2>
           {table(['#', 'Agent', 'Team Lead', 'Score', 'Time'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.pct), fmtSecs(t.secs)]))}
+        </div>
+      )}
+      {leaders.length > 0 && (
+        <div style={{ ...card, marginBottom: '16px' }}>
+          <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Leaderboard — this sales week so far (top 10)</h2>
+          {table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], leaders.map((l, i) => [i + 1, l.name, l.tl_name, fmt(l.avg), `${l.taken}/${l.total}`]))}
         </div>
       )}
       {r.hardest.length > 0 && (

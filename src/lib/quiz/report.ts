@@ -5,6 +5,7 @@
 
 import { BRAND, emailShell, escapeHtml } from '@/lib/users/mailer'
 import { formatDhakaDateTime } from '@/lib/dates/format'
+import type { LeaderboardRow } from './badges'
 
 export interface QuizReport {
   quiz: { id: string; title: string; window_start: string; window_end: string; duration_seconds: number; question_count: number; closed: boolean }
@@ -14,6 +15,15 @@ export interface QuizReport {
   absentees: { name: string; tl_name: string; site: string }[]
   top: { name: string; site: string; tl_name: string; pct: number; secs: number | null }[]
   hardest: { question_text: string; answered: number; correct_pct: number }[]
+  /** Added by the page/action (not the SQL): this sales week's leaderboard, top 10. */
+  leaders?: LeaderEntry[]
+}
+
+export interface LeaderEntry { name: string; tl_name: string; avg: number; taken: number; total: number }
+
+/** Top N of the (already ranked) leaderboard rows, only people who attended at least one quiz. */
+export function toLeaders(rows: LeaderboardRow[], n = 10): LeaderEntry[] {
+  return rows.filter((r) => r.quizzes_taken > 0).slice(0, n).map((r) => ({ name: r.agent_name, tl_name: r.team_leader_name ?? 'No Team Lead', avg: r.avg_percent, taken: r.quizzes_taken, total: r.quizzes_total }))
 }
 
 export const attendancePct = (attempted: number, audience: number) => (audience > 0 ? Math.round((attempted / audience) * 100) : 0)
@@ -49,7 +59,7 @@ export function quizReportHtml(r: QuizReport, url: string | null): string {
   const byTlAbsent = new Map<string, string[]>()
   for (const a of r.absentees) byTlAbsent.set(a.tl_name, [...(byTlAbsent.get(a.tl_name) ?? []), a.name])
   const absentBlock = r.absentees.length === 0
-    ? `<p style="font-size:13px;color:${BRAND.green};margin:0">Everyone took the quiz.</p>`
+    ? `<p style="font-size:13px;color:${BRAND.green};margin:0">Everyone attended.</p>`
     : [...byTlAbsent.entries()].map(([tl, names]) => `<p style="font-size:13px;margin:0 0 6px;color:${BRAND.ink}"><b>${escapeHtml(tl)}</b> (${names.length}): ${names.map(escapeHtml).join(', ')}</p>`).join('')
       + (r.totals.audience - r.totals.attempted > r.absentees.length ? `<p style="font-size:12px;color:${BRAND.muted};margin:4px 0 0">…and ${r.totals.audience - r.totals.attempted - r.absentees.length} more (see the full report).</p>` : '')
   const topRows = r.top.map((t, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}">${escapeHtml(t.name)}</td><td style="${td}">${escapeHtml(t.tl_name)}</td><td style="${td}">${fmt(t.pct)}</td><td style="${td}">${fmtSecs(t.secs)}</td></tr>`)
@@ -65,6 +75,7 @@ ${h('By site')}${table(['Site', 'Attended', 'Attendance', 'Avg (attended)', 'Avg
 ${h('By Team Lead')}${table(['Team Lead', 'Site', 'Attended', 'Avg (attended)', 'Avg (all)'], tlRows)}
 ${h('Absent — scored 0')}${absentBlock}
 ${r.top.length ? h('Top scorers') + table(['#', 'Agent', 'Team Lead', 'Score', 'Time'], topRows) : ''}
+${r.leaders?.length ? h('Leaderboard — this sales week so far (top 10)') + table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], r.leaders.map((l, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}">${escapeHtml(l.name)}</td><td style="${td}">${escapeHtml(l.tl_name)}</td><td style="${td}">${fmt(l.avg)}</td><td style="${td}">${l.taken}/${l.total}</td></tr>`)) : ''}
 ${r.hardest.length ? h('Hardest questions') + table(['Question', 'Result'], hardRows) : ''}
 ${url ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 22px;background:${BRAND.indigo};color:#fff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:600">Open the full report</a></p>` : ''}`
   return emailShell('Daily Quiz Report', r.quiz.title, att >= 60 ? 'indigo' : 'sunrise', body, 640)
@@ -79,9 +90,10 @@ export function quizReportText(r: QuizReport, url: string | null): string {
     '', 'BY TEAM LEAD',
     ...r.by_tl.map((t) => `  ${t.tl_name} (${t.site}): ${t.attempted}/${t.audience} (${attendancePct(t.attempted, t.audience)}%) · avg ${fmt(t.avg_attended)} / all ${fmt(t.avg_all)}`),
     '', `ABSENT (${r.totals.audience - r.totals.attempted})`,
-    ...(r.absentees.length ? r.absentees.map((a) => `  ${a.name} — ${a.tl_name}`) : ['  Everyone took the quiz.']),
+    ...(r.absentees.length ? r.absentees.map((a) => `  ${a.name} — ${a.tl_name}`) : ['  Everyone attended.']),
   ]
   if (r.top.length) L.push('', 'TOP SCORERS', ...r.top.map((t, i) => `  ${i + 1}. ${t.name} (${t.tl_name}) ${fmt(t.pct)} in ${fmtSecs(t.secs)}`))
+  if (r.leaders?.length) L.push('', 'LEADERBOARD — THIS SALES WEEK SO FAR (TOP 10)', ...r.leaders.map((l, i) => `  ${i + 1}. ${l.name} (${l.tl_name}) ${fmt(l.avg)} · ${l.taken}/${l.total} quizzes`))
   if (r.hardest.length) L.push('', 'HARDEST QUESTIONS', ...r.hardest.map((q) => `  ${q.correct_pct}% correct — ${q.question_text}`))
   if (url) L.push('', url)
   return L.join('\n')

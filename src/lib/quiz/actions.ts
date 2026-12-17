@@ -6,10 +6,14 @@
 // depth and gives a clear message.
 // ============================================================
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { getSupabaseServer, getSupabaseAdmin } from '@/lib/supabase/server'
 import { writeAuditLogs } from '@/lib/users/audit-log'
+import { quizCalendarSyncEnabled } from '@/lib/briefings/google-calendar'
+import { cancelQuizCalendarEvents, createQuizCalendarEvents } from './calendar'
+import type { CalendarTarget } from './calendar-groups'
 import { validateBands, type BandInput } from './badges'
 import { dhakaLocalToIso, type QuestionInput, type QuestionStatus, type QuizInput } from './types'
 import { splitRefs, validateQuestion, validateQuiz } from './validation'
@@ -160,6 +164,25 @@ export async function publishQuizAction(id: string): Promise<{ ok: true; audienc
   if (error) return { ok: false, error: friendly(error) }
   await writeAuditLogs([{ actor_id: g.user.profile.id, action: 'quiz.published', table_name: 'quizzes', record_id: id, after_data: data }])
   revalidatePath('/quizzes')
+
+  // Calendar invites (off unless QUIZ_CALENDAR_SYNC_MODE=live). Targets are read now, with the manager's own
+  // session; the Google calls run after the response so publishing never waits on them or fails because of them.
+  if (quizCalendarSyncEnabled()) {
+    try {
+      const [{ data: targets }, { data: qz }] = await Promise.all([
+        g.supabase.rpc('quiz_calendar_targets', { p_quiz_id: id }),
+        g.supabase.from('quizzes').select('title, window_start, window_end, duration_seconds').eq('id', id).single(),
+      ])
+      if (qz && targets && targets.length > 0) {
+        const quiz = { id, title: qz.title as string, windowStartIso: qz.window_start as string, windowEndIso: qz.window_end as string, durationMinutes: Math.round(Number(qz.duration_seconds) / 60) }
+        const organizer = g.user.profile.email, actor = g.user.profile.id
+        after(async () => {
+          try { await createQuizCalendarEvents(quiz, organizer, actor, targets as CalendarTarget[]) }
+          catch (err) { console.error('quiz calendar sync failed', err instanceof Error ? err.message : err) }
+        })
+      }
+    } catch (err) { console.error('quiz calendar prep failed', err instanceof Error ? err.message : err) }
+  }
   return { ok: true, audience: data.audience, pool: data.pool }
 }
 
@@ -170,6 +193,10 @@ export async function cancelQuizAction(id: string): Promise<{ ok: true } | Fail>
   if (error) return { ok: false, error: friendly(error) }
   await writeAuditLogs([{ actor_id: g.user.profile.id, action: 'quiz.cancelled', table_name: 'quizzes', record_id: id }])
   revalidatePath('/quizzes')
+  const actor = g.user.profile.id
+  after(async () => {
+    try { await cancelQuizCalendarEvents(id, actor) } catch (err) { console.error('quiz calendar cancel failed', err instanceof Error ? err.message : err) }
+  })
   return { ok: true }
 }
 
