@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BackLink } from '@/components/common/BackLink'
 import { QuizActions } from '@/components/quiz/QuizActions'
@@ -54,6 +55,7 @@ export default async function QuizDetailPage({ params }: { params: Promise<{ id:
         <div><b>Audience:</b> {audience} agent{audience === 1 ? '' : 's'}{quiz.agent_ids.length > 0 ? ' (specific agents)' : quiz.all_teams ? ' (all teams)' : ` (${quiz.team_names.join(', ')})`}{quiz.site_names.length ? ` · ${quiz.site_names.join(', ')}` : ''}{quiz.include_ojt ? ' · incl. OJT' : ''}</div>
         <div><b>Pool:</b> {pool.length} questions</div>
         <div style={{ marginTop: '12px' }}><QuizActions id={quiz.id} status={quiz.status} /></div>
+        {quiz.status === 'published' && <div style={{ marginTop: '10px' }}><Link href={`/quizzes/${quiz.id}/report`} style={{ fontSize: '14px', fontWeight: 600, color: 'var(--brand)' }}>Attendance &amp; score report →</Link></div>}
       </div>
       <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px' }}>Pool</h2>
       <ol style={{ paddingLeft: '20px', fontSize: '14px', color: 'var(--text-secondary)' }}>
