@@ -154,7 +154,7 @@ export function UsersAdminClient({
         <div>
           <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Users</h1>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0 }}>
-            Agents, team leads, auditors and managers — {users.length} total.
+            Counselors, team leads, auditors and managers — {users.length} total.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>

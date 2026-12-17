@@ -16,7 +16,7 @@ export const USER_ROLES: { value: UserRole; label: string }[] = [
   { value: 'manager', label: 'Manager' },
   { value: 'qa_auditor', label: 'Sales Coach' },
   { value: 'team_lead', label: 'Team Lead' },
-  { value: 'agent', label: 'Agent' },
+  { value: 'agent', label: 'Counselor' },
 ]
 
 export const EMPLOYMENT_STAGES: { value: EmploymentStage; label: string }[] = [
