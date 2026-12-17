@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
 import { BadgePill } from '@/components/quiz/BadgePill'
+import { LeaderboardTabs } from '@/components/quiz/LeaderboardTabs'
 import { card } from '@/components/quiz/ui'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { badgeFor, formatAvgTime, parsePeriod, PERIODS, rankRows, type LeaderboardPeriod } from '@/lib/quiz/badges'
@@ -8,7 +9,7 @@ import { loadBadgeBands, loadLeaderboard } from '@/lib/quiz/quiz.service'
 
 export const dynamic = 'force-dynamic'
 
-const TOP = 30
+const TOP = 10
 
 type Search = { period?: string; view?: string; site?: string; tl?: string }
 
@@ -42,10 +43,11 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const header = (
     <>
       <BackLink href={backHref} label="Dashboard" />
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Quiz leaderboard</h1>
-      <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 16px' }}>
-        Average quiz score for the period. A quiz you missed counts as 0%. Ties go to the faster finisher.
+      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Leaderboard</h1>
+      <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
+        Quiz ranks agents by average quiz score for the period. A quiz you missed counts as 0%. Ties go to the faster finisher.
       </p>
+      <LeaderboardTabs active="quiz" />
     </>
   )
 
