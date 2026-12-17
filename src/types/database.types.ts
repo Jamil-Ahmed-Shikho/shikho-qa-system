@@ -48,6 +48,8 @@ export interface UserProfile {
   crm_reporting_to_name: string | null
   crm_reporting_to_email: string | null
   crm_org_checked_at: string | null
+  /** Self-uploaded, optional (schema_149). null = show initials instead. */
+  avatar_url: string | null
 }
 
 export interface AuthUser {

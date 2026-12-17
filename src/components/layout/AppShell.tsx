@@ -13,6 +13,7 @@ import { confirmLeave } from '@/lib/ui/unsaved'
 import { ShikhoBirdMark } from '@/components/brand/ShikhoBirdMark'
 import { NotificationBell } from './NotificationBell'
 import { USER_ROLES } from '@/lib/users/constants'
+import { uploadAvatarAction, removeAvatarAction } from '@/lib/users/avatar-actions'
 
 // Derived from USER_ROLES (src/lib/users/constants.ts) rather than its own
 // copy — this file used to keep its own hardcoded labels, which is exactly
@@ -26,9 +27,70 @@ function initialsOf(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
 
-function UserMenu({ name, email, role, onSignOut }: { name: string; email: string; role: string; onSignOut: () => void }) {
+const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp'
+
+// Square-crop + downscale to a small JPEG client-side before it ever reaches the
+// server — a typical phone photo (several MB) becomes well under 100 KB, so the
+// 2 MB ceiling in avatar-actions.ts is a sanity check, not the normal case.
+async function squareJpegFromFile(file: File, size = 480, quality = 0.85): Promise<Blob> {
+  const bitmap = await createImageBitmap(file)
+  const side = Math.min(bitmap.width, bitmap.height)
+  const sx = (bitmap.width - side) / 2
+  const sy = (bitmap.height - side) / 2
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Could not process that image.')
+  ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size)
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+  if (!blob) throw new Error('Could not process that image.')
+  return blob
+}
+
+function Avatar({ name, avatarUrl, size }: { name: string; avatarUrl: string | null; size: number }) {
+  const [broken, setBroken] = useState(false)
+  if (avatarUrl && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a self-uploaded photo at a few
+      // user-chosen sizes doesn't need next/image's build-time optimization pipeline.
+      <img
+        src={avatarUrl}
+        alt=""
+        onError={() => setBroken(true)}
+        style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', display: 'block' }}
+      />
+    )
+  }
+  return (
+    <div
+      aria-hidden
+      style={{
+        width: size, height: size, borderRadius: '50%',
+        background: 'var(--accent)', color: 'white', fontSize: size * 0.37, fontWeight: 700,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      {initialsOf(name)}
+    </div>
+  )
+}
+
+function UserMenu({
+  name, email, role, avatarUrl, onSignOut, onAvatarChanged,
+}: {
+  name: string
+  email: string
+  role: string
+  avatarUrl: string | null
+  onSignOut: () => void
+  onAvatarChanged: () => void
+}) {
   const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -39,33 +101,102 @@ function UserMenu({ name, email, role, onSignOut }: { name: string; email: strin
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [open])
 
+  async function handleFileChosen(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // let choosing the same file again re-fire onChange
+    if (!file) return
+    setPhotoError(null)
+    setBusy(true)
+    try {
+      const jpeg = await squareJpegFromFile(file)
+      const formData = new FormData()
+      formData.append('file', jpeg, 'avatar.jpg')
+      const result = await uploadAvatarAction(formData)
+      if (!result.ok) setPhotoError(result.error)
+      else onAvatarChanged()
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Could not upload your photo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setPhotoError(null)
+    setBusy(true)
+    try {
+      const result = await removeAvatarAction()
+      if (!result.ok) setPhotoError(result.error)
+      else onAvatarChanged()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
         aria-expanded={open}
-        style={{
-          width: '38px', height: '38px', borderRadius: '50%', border: 'none', cursor: 'pointer',
-          background: 'var(--accent)', color: 'white', fontSize: '14px', fontWeight: 700,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
+        style={{ width: '38px', height: '38px', borderRadius: '50%', border: 'none', cursor: 'pointer', padding: 0, overflow: 'hidden' }}
       >
-        {initialsOf(name)}
+        <Avatar name={name} avatarUrl={avatarUrl} size={38} />
       </button>
       {open && (
         <div
           role="menu"
           style={{
             position: 'absolute', top: 'calc(100% + 10px)', right: 0, zIndex: 50,
-            width: '260px', background: 'var(--paper)', border: '1px solid var(--border)',
+            width: '280px', background: 'var(--paper)', border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)', boxShadow: '0 8px 24px rgba(15,19,34,0.14)', overflow: 'hidden',
           }}
         >
-          <div style={{ padding: '16px 18px 14px' }}>
-            <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>{name}</div>
-            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>{email}</div>
-            <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--brand)', marginTop: '4px' }}>{role}</div>
+          <div style={{ padding: '16px 18px 14px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <Avatar name={name} avatarUrl={avatarUrl} size={44} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>{name}</div>
+              <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px', overflowWrap: 'anywhere' }}>{email}</div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--brand)', marginTop: '4px' }}>{role}</div>
+            </div>
+          </div>
+          <div style={{ borderTop: '1px solid var(--border)', padding: '8px 18px 12px' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={AVATAR_ACCEPT}
+              onChange={handleFileChosen}
+              style={{ display: 'none' }}
+            />
+            <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  background: 'none', border: 'none', padding: 0, fontSize: '13px', fontWeight: 600,
+                  color: 'var(--brand)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
+                }}
+              >
+                {busy ? 'Working…' : avatarUrl ? 'Change photo' : 'Add photo'}
+              </button>
+              {avatarUrl && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleRemovePhoto}
+                  style={{
+                    background: 'none', border: 'none', padding: 0, fontSize: '13px', fontWeight: 500,
+                    color: 'var(--text-muted)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
+                  }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            {photoError && (
+              <div style={{ fontSize: '12px', color: 'var(--alert)', marginTop: '6px' }}>{photoError}</div>
+            )}
           </div>
           <div style={{ borderTop: '1px solid var(--border)' }}>
             <Link
@@ -115,7 +246,7 @@ const LOGO_HEIGHT = 44
 const TITLE_WORDMARK_NUDGE_PX = LOGO_HEIGHT * 0.0743
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth()
+  const { user, loading, signOut, refreshUser } = useAuth()
 
   return (
     <div style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column' }}>
@@ -157,7 +288,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               name={user.profile.name}
               email={user.profile.email}
               role={ROLE_LABELS[user.role] || user.role}
+              avatarUrl={user.profile.avatar_url}
               onSignOut={signOut}
+              onAvatarChanged={refreshUser}
             />
           </div>
         )}
