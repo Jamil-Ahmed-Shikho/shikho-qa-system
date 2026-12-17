@@ -69,7 +69,7 @@ export function SourceEditor({ source, aiReady }: { source: QuizSource; aiReady:
           <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '0 0 12px' }}>Questions land in the question bank as drafts. You approve them there before they can be used in a quiz.</p>
           {dirty && <p style={{ fontSize: '13px', color: 'var(--alert)', margin: '0 0 10px' }}>You have unsaved text changes — save them first so questions use the cleaned text.</p>}
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '14px' }}>
-            <div><label style={label}>How many</label><input type="number" min={1} max={20} style={{ ...input, width: '90px' }} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
+            <div><label style={label}>How many</label><input type="number" min={1} max={50} style={{ ...input, width: '90px' }} value={count} onChange={(e) => setCount(Number(e.target.value))} /></div>
             <div><label style={label}>Language</label><select style={input} value={language} onChange={(e) => setLanguage(e.target.value as QuizLanguage)}><option value="en">English</option><option value="bn">Bangla</option></select></div>
             <button type="button" style={primaryBtn} disabled={pending || dirty || !aiReady} onClick={() => run(() => generateWithGeminiAction(source.id, count, language), added)}>{pending ? 'Working…' : 'Generate with Gemini'}</button>
           </div>

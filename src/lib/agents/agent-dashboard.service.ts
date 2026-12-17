@@ -29,10 +29,19 @@ export interface TrendPoint {
   auditorName: string | null
 }
 
+export interface ParameterTip {
+  auditId: string
+  auditorName: string | null
+  submittedAt: string
+  feedback: string
+}
+
 export interface FailedParameter {
   parameterId: string
   name: string
   failCount: number
+  /** The newest written feedback on this parameter from the agent's own audits (up to 2). */
+  tips: ParameterTip[]
 }
 
 export interface CoachingOutcome {
@@ -49,6 +58,8 @@ export interface AgentDashboard {
   mtdAvgScore: number | null
   scoreTrend: TrendPoint[]
   topFailedParameters: FailedParameter[]
+  /** How many audits the "What to work on" counts are out of (the last 90 days). */
+  auditsInWindow: number
   recentCriticalFail: { auditId: string; submittedAt: string } | null
   revenue: AgentRevenue | null
   revenueFailed: boolean
@@ -90,7 +101,7 @@ export async function loadAgentDashboard(agentId: string, agentName: string, now
     // Without this, a Sample Check would inflate thisWeek/lastWeek's audit count there.
     supabase
       .from('audits')
-      .select('id, score_percent, passed, critical_fail, submitted_at, auditor:users!audits_auditor_id_fkey(name), audit_parameter_results(passed, parameter_id, rubric_parameters(name))')
+      .select('id, score_percent, passed, critical_fail, submitted_at, auditor:users!audits_auditor_id_fkey(name), audit_parameter_results(passed, parameter_id, feedback, rubric_parameters(name))')
       .eq('agent_id', agentId)
       .eq('status', 'submitted')
       .eq('check_mode', 'audit')
@@ -107,7 +118,7 @@ export async function loadAgentDashboard(agentId: string, agentName: string, now
   type Row = {
     id: string; score_percent: number | null; passed: boolean | null; critical_fail: boolean; submitted_at: string
     auditor: { name: string } | { name: string }[] | null
-    audit_parameter_results: { passed: boolean; parameter_id: string; rubric_parameters: { name: string } | { name: string }[] | null }[]
+    audit_parameter_results: { passed: boolean; parameter_id: string; feedback: string | null; rubric_parameters: { name: string } | { name: string }[] | null }[]
   }
   const rows = (recentAudits.data ?? []) as unknown as Row[]
   const auditorNameOf = (r: Row) => (Array.isArray(r.auditor) ? r.auditor[0]?.name : r.auditor?.name) ?? null
@@ -125,19 +136,22 @@ export async function loadAgentDashboard(agentId: string, agentName: string, now
     .map((r) => ({ auditId: r.id, submittedAt: r.submitted_at, scorePercent: r.score_percent as number, passed: r.passed, criticalFail: r.critical_fail, auditorName: auditorNameOf(r) }))
     .reverse()
 
-  const failCounts = new Map<string, { name: string; count: number }>()
+  const failCounts = new Map<string, { name: string; count: number; tips: ParameterTip[] }>()
   for (const r of rows) {
     for (const apr of r.audit_parameter_results ?? []) {
       if (apr.passed) continue
       const nameRaw = apr.rubric_parameters
       const name = (Array.isArray(nameRaw) ? nameRaw[0]?.name : nameRaw?.name) ?? 'Unknown parameter'
-      const cur = failCounts.get(apr.parameter_id) ?? { name, count: 0 }
+      const cur = failCounts.get(apr.parameter_id) ?? { name, count: 0, tips: [] }
       cur.count++
+      if (apr.feedback && apr.feedback.trim() && cur.tips.length < 2) {
+        cur.tips.push({ auditId: r.id, auditorName: auditorNameOf(r), submittedAt: r.submitted_at, feedback: apr.feedback.trim() })
+      }
       failCounts.set(apr.parameter_id, cur)
     }
   }
   const topFailedParameters: FailedParameter[] = [...failCounts.entries()]
-    .map(([parameterId, v]) => ({ parameterId, name: v.name, failCount: v.count }))
+    .map(([parameterId, v]) => ({ parameterId, name: v.name, failCount: v.count, tips: v.tips }))
     .sort((a, b) => b.failCount - a.failCount)
     .slice(0, 5)
 
@@ -178,6 +192,7 @@ export async function loadAgentDashboard(agentId: string, agentName: string, now
     mtdAvgScore,
     scoreTrend,
     topFailedParameters,
+    auditsInWindow: rows.length,
     recentCriticalFail,
     revenue: revenue.ok ? revenue.value : null,
     revenueFailed: !revenue.ok,

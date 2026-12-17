@@ -24,7 +24,7 @@ export function StartQuizButton({ quizId, resume, minutes }: { quizId: string; r
             router.push(`/my-quizzes/${r.attemptId}`)
           })
         }}
-      >{pending ? 'Starting…' : resume ? 'Continue quiz' : 'Start quiz'}</button>
+      >{pending ? 'Starting…' : resume ? 'Continue quiz' : 'Take the quiz'}</button>
     </div>
   )
 }

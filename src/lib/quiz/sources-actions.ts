@@ -136,7 +136,7 @@ async function saveDrafts(g: Exclude<Awaited<ReturnType<typeof manager>>, Fail>,
 export async function generateWithGeminiAction(sourceId: string, count: number, language: QuizLanguage): Promise<{ ok: true; added: number; skipped: number } | Fail> {
   const g = await manager()
   if ('ok' in g) return g
-  if (!Number.isInteger(count) || count < 1 || count > 20) return { ok: false, error: 'Ask for 1 to 20 questions at a time.' }
+  if (!Number.isInteger(count) || count < 1 || count > 50) return { ok: false, error: 'Ask for 1 to 50 questions at a time.' }
   const { data: src } = await g.supabase.from('quiz_sources').select('body_text, kind, status').eq('id', sourceId).maybeSingle()
   if (!src) return { ok: false, error: 'Source not found.' }
   if (src.status !== 'active') return { ok: false, error: 'Approve the source first — questions are only made from a reviewed, active source.' }

@@ -1,10 +1,14 @@
 import { PlaceholderDashboard } from '@/components/dashboard/PlaceholderDashboard'
-import { AgentDashboardView } from '@/components/dashboard/AgentDashboardView'
-import { BriefingsSection } from '@/components/dashboard/BriefingsSection'
+import { AgentDashboardView, type AgentHomeExtras } from '@/components/dashboard/AgentDashboardView'
 import { MyPipSection } from '@/components/dashboard/MyPipSection'
-import { QuizSection } from '@/components/dashboard/QuizSection'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { loadAgentDashboard } from '@/lib/agents/agent-dashboard.service'
+import { loadCoachingSummary, loadMonthRevenueUsd, loadQuizSummary } from '@/lib/agents/agent-home.service'
+import { rankRows } from '@/lib/quiz/badges'
+import { loadCallQualityLeaderboard } from '@/lib/quiz/call-quality'
+import { loadLeaderboard, loadMyQuizzes } from '@/lib/quiz/quiz.service'
+import type { TopRow } from '@/components/dashboard/home/Top5'
+import type { MyQuiz } from '@/lib/quiz/types'
 
 export default async function AgentDashboardPage() {
   const user = await getAuthUser()
@@ -15,28 +19,33 @@ export default async function AgentDashboardPage() {
     return <PlaceholderDashboard title="My Performance" />
   }
 
-  let dashboard: Awaited<ReturnType<typeof loadAgentDashboard>> | null = null
-  let failed = false
-  try {
-    dashboard = await loadAgentDashboard(user.profile.id, user.profile.name)
-  } catch (err) {
-    console.error(err)
-    failed = true
-  }
+  const now = new Date()
+  const team = user.profile.team_name ?? null
+  const safe = async <T,>(p: Promise<T>, fallback: T): Promise<T> => { try { return await p } catch (err) { console.error(err); return fallback } }
+
+  const [dashboardRes, quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard] = await Promise.all([
+    loadAgentDashboard(user.profile.id, user.profile.name).then((d) => ({ d, failed: false }), (err) => { console.error(err); return { d: null, failed: true } }),
+    loadQuizSummary(now),
+    loadMonthRevenueUsd(user.profile.id, now),
+    loadCoachingSummary(user.profile.id, now),
+    safe<MyQuiz | null>(loadMyQuizzes().then((l) => l.find((q) => q.state === 'in_progress' || q.state === 'live') ?? null), null),
+    safe<TopRow[]>(loadLeaderboard('week').then((rows) => rankRows(rows.filter((r) => !!team && r.team_name === team)).map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
+    safe<TopRow[]>(loadCallQualityLeaderboard('last_week', team).then((rows) => rows.map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
+  ])
+
+  const extras: AgentHomeExtras = { quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard, nowIso: now.toISOString() }
 
   return (
     <div>
-      <QuizSection />
-      {failed || !dashboard ? (
+      {dashboardRes.failed || !dashboardRes.d ? (
         <div role="alert" style={{ padding: '16px 20px', borderRadius: 'var(--radius-md)', background: 'var(--alert-light)', border: '1px solid var(--alert)', color: 'var(--alert)', fontSize: '14px', marginBottom: '20px' }}>
           Your performance summary could not be loaded right now. This does not mean there is nothing to show — try reloading shortly.
         </div>
       ) : (
-        <AgentDashboardView data={dashboard} />
+        <AgentDashboardView data={dashboardRes.d} extras={extras} />
       )}
 
-      <MyPipSection />
-      <BriefingsSection audience="agent" canOpenAudit={false} />
+      <div style={{ marginTop: '18px' }}><MyPipSection /></div>
     </div>
   )
 }

@@ -6,6 +6,9 @@ import { card, Pill } from '@/components/quiz/ui'
 import { geminiConfigured } from '@/lib/quiz/gemini'
 import { loadSource, loadSourceQuestions } from '@/lib/quiz/sources.service'
 
+// Generating up to 50 questions with AI can take a minute; the generate action runs under this page's limit.
+export const maxDuration = 120
+
 export const dynamic = 'force-dynamic'
 
 export default async function SourcePage({ params }: { params: Promise<{ id: string }> }) {
