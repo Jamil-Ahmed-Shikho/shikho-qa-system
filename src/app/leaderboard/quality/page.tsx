@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
 import { LeaderboardTabs } from '@/components/quiz/LeaderboardTabs'
 import { card } from '@/components/quiz/ui'
+import { TEAM_NAMES } from '@/types/database.types'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { loadCallQualityLeaderboard, parseQualityPeriod, QUALITY_PERIODS } from '@/lib/quiz/call-quality'
 
@@ -13,12 +14,14 @@ const chip = (active: boolean) => ({
 }) as const
 const medal = (n: number) => (n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : String(n))
 
-export default async function CallQualityLeaderboardPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+export default async function CallQualityLeaderboardPage({ searchParams }: { searchParams: Promise<{ period?: string; ch?: string }> }) {
   const sp = await searchParams
   const period = parseQualityPeriod(sp.period)
   const user = await getAuthUser()
+  const isAgent = user?.role === 'agent'
+  const channel = isAgent ? (user?.profile.team_name ?? null) : (TEAM_NAMES as readonly string[]).includes(sp.ch ?? '') ? (sp.ch as string) : null
   let rows: Awaited<ReturnType<typeof loadCallQualityLeaderboard>> | null = null
-  try { rows = await loadCallQualityLeaderboard(period) } catch (err) { console.error(err) }
+  try { rows = await loadCallQualityLeaderboard(period, channel) } catch (err) { console.error(err) }
   const me = rows?.find((r) => r.is_me) ?? null
   const min = rows?.[0]?.min_audits ?? (period === 'month' ? 4 : 2)
   const periodLabel = QUALITY_PERIODS.find((p) => p.value === period)?.label
@@ -27,11 +30,17 @@ export default async function CallQualityLeaderboardPage({ searchParams }: { sea
       <BackLink href={user?.role === 'agent' ? '/dashboard/agent' : '/dashboard'} label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Leaderboard</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
-        Call Quality ranks agents by the average score of their audited calls. You need at least {min} audits in the period to be ranked.
+        Call Quality ranks agents{channel ? ` in ${channel}` : ''} by the average score of their audited calls. You need at least {min} audits in the period to be ranked.
       </p>
       <LeaderboardTabs active="quality" />
+      {!isAgent && (
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <Link href={`/leaderboard/quality?period=${period}`} style={chip(!channel)}>All channels</Link>
+          {TEAM_NAMES.map((t) => <Link key={t} href={`/leaderboard/quality?period=${period}&ch=${encodeURIComponent(t)}`} style={chip(channel === t)}>{t}</Link>)}
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        {QUALITY_PERIODS.map((p) => <Link key={p.value} href={`/leaderboard/quality?period=${p.value}`} style={chip(period === p.value)}>{p.label}</Link>)}
+        {QUALITY_PERIODS.map((p) => <Link key={p.value} href={`/leaderboard/quality?period=${p.value}${channel && !isAgent ? `&ch=${encodeURIComponent(channel)}` : ''}`} style={chip(period === p.value)}>{p.label}</Link>)}
       </div>
       {rows === null ? (
         <div role="alert" style={{ ...card, color: 'var(--alert)', fontSize: '14px' }}>The leaderboard could not be loaded right now. Try reloading shortly.</div>
@@ -44,7 +53,7 @@ export default async function CallQualityLeaderboardPage({ searchParams }: { sea
             </div>
           )}
           <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '12px 18px', fontSize: '14px', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Top 10 · {periodLabel}</div>
+            <div style={{ padding: '12px 18px', fontSize: '14px', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>Top 10 · {channel ?? 'All channels'} · {periodLabel}</div>
             {rows.length === 0 && <div style={{ padding: '26px 18px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>Nobody has {min}+ audits in this period yet.</div>}
             {rows.filter((r) => r.rank <= 10).map((r) => (
               <div key={r.agent_id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '11px 18px', borderTop: '1px solid var(--border)', background: r.is_me ? 'var(--brand-light)' : 'transparent' }}>

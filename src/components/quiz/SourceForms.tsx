@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { getSupabaseClient } from '@/lib/supabase/client'
 import { TEAM_NAMES } from '@/types/database.types'
 import { createMistakeSourceAction, createTextSourceAction } from '@/lib/quiz/sources-actions'
 import { card, errorBox, input, label, primaryBtn } from './ui'
@@ -30,12 +31,18 @@ export function NewSourceForms() {
   async function uploadPdf() {
     setError(null)
     if (!file) { setError('Choose a PDF file.'); return }
+    if (file.size > 5 * 1024 * 1024) { setError('That PDF is over 5 MB. Split it, or paste the text instead.'); return }
     setBusy(true)
     try {
-      const fd = new FormData()
-      fd.set('file', file); fd.set('title', title || file.name.replace(/\.pdf$/i, '')); fd.set('topic', topic); fd.set('tags', tags)
-      const res = await fetch('/api/quizzes/sources/upload', { method: 'POST', body: fd })
-      const r = await res.json().catch(() => ({ ok: false, error: 'The upload failed. Try again.' }))
+      const call = async (payload: object) => {
+        const res = await fetch('/api/quizzes/sources/upload', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+        return res.json().catch(() => ({ ok: false, error: 'The upload failed. Try again.' }))
+      }
+      const prep = await call({ step: 'prepare' })
+      if (!prep.ok) { setError(prep.error); return }
+      const up = await getSupabaseClient().storage.from('quiz-sources').uploadToSignedUrl(prep.path, prep.token, file, { contentType: 'application/pdf' })
+      if (up.error) { setError('The file could not be uploaded. Check your connection and try again.'); return }
+      const r = await call({ step: 'process', path: prep.path, title: title || file.name.replace(/\.pdf$/i, ''), topic, tags, name: file.name })
       if (!r.ok) { setError(r.error); return }
       router.push(`/quizzes/sources/${r.id}`)
     } catch { setError('The upload failed. Check your connection and try again.') } finally { setBusy(false) }
@@ -71,7 +78,7 @@ export function NewSourceForms() {
 
       {tab === 'pdf' && (
         <>
-          <label style={label}>PDF file (up to 4 MB, text-based — not a scan)</label>
+          <label style={label}>PDF file (up to 5 MB — read by AI, so odd fonts, Bangla and scans work too)</label>
           <input type="file" accept="application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} style={{ marginBottom: '12px', fontSize: '14px' }} />
         </>
       )}

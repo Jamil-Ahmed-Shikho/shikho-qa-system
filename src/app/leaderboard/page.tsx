@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 const TOP = 10
 
-type Search = { period?: string; view?: string; site?: string; tl?: string }
+type Search = { period?: string; view?: string; site?: string; tl?: string; ch?: string }
 
 function href(base: Search, patch: Search): string {
   const merged = { ...base, ...patch }
@@ -39,13 +39,14 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
     console.error(err)
   }
 
+  const agentChannel = isAgent ? (user?.profile.team_name ?? null) : null
   const backHref = isAgent ? '/dashboard/agent' : '/dashboard'
   const header = (
     <>
       <BackLink href={backHref} label="Dashboard" />
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Leaderboard</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 14px' }}>
-        Quiz ranks agents by average quiz score for the period. A quiz you missed counts as 0%. Ties go to the faster finisher.
+        Quiz ranks agents{agentChannel ? ` in ${agentChannel}` : ''} by average quiz score for the period. A quiz you missed counts as 0%. Ties go to the faster finisher.
       </p>
       <LeaderboardTabs active="quiz" />
     </>
@@ -60,6 +61,10 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
     )
   }
 
+  // Channel-wise: an agent only sees their own channel; staff can pick one (or all).
+  const channelsAll = [...new Set(rows.map((r) => r.team_name).filter((t): t is string => !!t))].sort()
+  const channel = isAgent ? (user?.profile.team_name ?? '~none~') : (sp.ch && channelsAll.includes(sp.ch) ? sp.ch : null)
+  if (channel) rows = rows.filter((r) => r.team_name === channel)
   const me = rows.find((r) => r.is_me) ?? null
   const view = sp.view === 'site' || sp.view === 'tl' ? sp.view : 'overall'
   const site = sp.site ?? me?.site_name ?? undefined
@@ -70,14 +75,14 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
     .sort((a, b) => a[1].localeCompare(b[1]))
 
   let scoped = rows
-  let viewLabel = 'Overall'
+  let viewLabel = channel && channel !== '~none~' ? channel : 'Overall'
   if (view === 'site') { scoped = rows.filter((r) => r.site_name === site); viewLabel = `${site ?? 'Site'} site` }
   if (view === 'tl') { scoped = rows.filter((r) => r.team_leader_id === tl); viewLabel = `${tls.find(([id]) => id === tl)?.[1] ?? 'Team'}'s team` }
 
   const ranked = rankRows(scoped)
   const myRow = ranked.find((r) => r.is_me) ?? null
   const shown = ranked.slice(0, TOP)
-  const base: Search = { period, view: view === 'overall' ? undefined : view, site: sp.site, tl: sp.tl }
+  const base: Search = { period, view: view === 'overall' ? undefined : view, site: sp.site, tl: sp.tl, ch: isAgent ? undefined : sp.ch }
   const medal = (n: number) => (n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : String(n))
   const myBadge = myRow ? badgeFor(bands, myRow.avg_percent) : null
 
@@ -93,6 +98,12 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         <Link href={href(base, { view: 'site' })} style={chip(view === 'site')}>By site</Link>
         <Link href={href(base, { view: 'tl' })} style={chip(view === 'tl')}>By Team Lead</Link>
       </div>
+      {!isAgent && channelsAll.length > 0 && (
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+          <Link href={href(base, { ch: undefined })} style={chip(!channel)}>All channels</Link>
+          {channelsAll.map((c) => <Link key={c} href={href(base, { ch: c })} style={chip(channel === c)}>{c}</Link>)}
+        </div>
+      )}
       {view === 'site' && sites.length > 0 && (
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
           {sites.map((s) => <Link key={s} href={href(base, { view: 'site', site: s })} style={chip(s === site)}>{s}</Link>)}

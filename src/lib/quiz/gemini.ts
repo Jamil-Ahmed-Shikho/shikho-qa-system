@@ -60,3 +60,37 @@ export async function generateWithGemini(sourceText: string, count: number, lang
     return { ok: false, error: 'Could not reach Gemini (timed out or failed). Try again, or use "Copy prompt for Claude".' }
   }
 }
+
+const TRANSCRIBE_PROMPT = `Transcribe this PDF into clean plain text for a training team.
+- Keep the original language(s) exactly (Bangla stays Bangla, English stays English). Do not translate, summarise or add anything.
+- Use the correct, readable characters (fix broken or legacy-font encoding; read the page as a person would).
+- Keep the reading order. Put each heading on its own line. Write tables as one row per line with cells separated by " | ".
+- Skip page numbers, repeated headers/footers and decorative text. Do not use markdown symbols such as ** or #.
+Output only the text.`
+
+/** Reads a PDF with Gemini (handles odd fonts, Bangla and scans). Returns the text or a plain reason it failed. */
+export async function transcribePdfWithGemini(pdf: Uint8Array): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) return { ok: false, error: 'no key' }
+  const body = JSON.stringify({
+    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'application/pdf', data: Buffer.from(pdf).toString('base64') } }, { text: TRANSCRIBE_PROMPT }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 60000 },
+  })
+  try {
+    let res: Response | null = null
+    for (const model of MODELS) {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body, signal: AbortSignal.timeout(55000),
+      })
+      if (res.ok || (res.status !== 404 && res.status !== 503)) break
+    }
+    if (!res || !res.ok) return { ok: false, error: `Gemini returned ${res?.status ?? 'no response'}` }
+    const json = await res.json()
+    const parts: { text?: string }[] = json?.candidates?.[0]?.content?.parts ?? []
+    const text = parts.map((p) => p.text ?? '').join('').trim()
+    if (text.length < 50) return { ok: false, error: 'Gemini returned no text' }
+    return { ok: true, text }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'failed' }
+  }
+}

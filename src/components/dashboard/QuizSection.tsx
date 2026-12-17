@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { getAuthUser } from '@/lib/auth/auth.service'
 import { rankRows, type RankedRow } from '@/lib/quiz/badges'
 import { loadCallQualityLeaderboard } from '@/lib/quiz/call-quality'
 import { loadLeaderboard, loadMyQuizzes } from '@/lib/quiz/quiz.service'
@@ -19,16 +20,18 @@ export async function QuizSection() {
 
   // The leaderboard is always on the dashboard, not only after finishing a quiz.
   let ranked: RankedRow[] = []
-  try { ranked = rankRows(await loadLeaderboard('week')) } catch (err) { console.error(err) }
+  const user = await getAuthUser()
+  const myTeam = user?.profile.team_name ?? null
+  try { ranked = rankRows((await loadLeaderboard('week')).filter((r) => !!myTeam && r.team_name === myTeam)) } catch (err) { console.error(err) }
   const me = ranked.find((r) => r.is_me)
   let quality: Awaited<ReturnType<typeof loadCallQualityLeaderboard>> = []
-  try { quality = await loadCallQualityLeaderboard('last_week') } catch (err) { console.error(err) }
+  try { quality = await loadCallQualityLeaderboard('last_week', myTeam) } catch (err) { console.error(err) }
   const qme = quality.find((r) => r.is_me)
   const board = (
     <Link href="/leaderboard" style={{ display: 'block', padding: '16px 20px', marginBottom: '20px', borderRadius: 'var(--radius-md)', textDecoration: 'none', background: 'var(--paper)', border: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--accent)' }}>🏆 LEADERBOARD · THIS WEEK</div>
+          <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--accent)' }}>🏆 LEADERBOARD · THIS WEEK{myTeam ? ` · ${myTeam.toUpperCase()}` : ''}</div>
           <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
             {me ? `You are #${me.rank} of ${ranked.length} · ${me.avg_percent}% avg` : 'Take a quiz to get on the board'}
           </div>
@@ -46,7 +49,7 @@ export async function QuizSection() {
     <Link href="/leaderboard/quality" style={{ display: 'block', padding: '16px 20px', marginBottom: '20px', borderRadius: 'var(--radius-md)', textDecoration: 'none', background: 'var(--paper)', border: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--accent)' }}>📞 CALL QUALITY · LAST SALES WEEK</div>
+          <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--accent)' }}>📞 CALL QUALITY · LAST SALES WEEK{myTeam ? ` · ${myTeam.toUpperCase()}` : ''}</div>
           <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px' }}>
             {qme ? `You are #${qme.rank} of ${qme.total} · ${qme.avg_percent}% avg` : 'Get 2 audited calls in a week to be ranked'}
           </div>

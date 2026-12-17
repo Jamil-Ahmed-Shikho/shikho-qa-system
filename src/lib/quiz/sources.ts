@@ -35,7 +35,7 @@ export interface MistakeRow {
 
 export const MAX_SOURCE_CHARS = 120000
 export const AI_INPUT_CHARS = 30000
-export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024 // Vercel's request body limit is 4.5 MB
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024 // the browser uploads straight to storage, so Vercel's ~4.5 MB body cap doesn't apply
 
 /** Tidy raw PDF/pasted text: normalise line breaks, drop page-number-only lines and runs of blanks. */
 export function tidyText(raw: string): string {
