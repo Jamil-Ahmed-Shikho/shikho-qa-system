@@ -76,6 +76,41 @@ export async function setQuestionStatusAction(id: string, status: QuestionStatus
   return { ok: true }
 }
 
+const MAX_BULK = 500
+
+/** Bulk status change (approve / back to draft / archive) for the ticked questions. */
+export async function setQuestionsStatusAction(ids: string[], status: QuestionStatus): Promise<{ ok: true; count: number } | Fail> {
+  const g = await requireManager()
+  if ('ok' in g) return g
+  const list = [...new Set(ids)].slice(0, MAX_BULK)
+  if (list.length === 0) return { ok: false, error: 'Tick at least one question.' }
+  const { data, error } = await g.supabase.from('quiz_questions').update({ status }).in('id', list).select('id')
+  if (error) return { ok: false, error: friendly(error) }
+  const done = (data ?? []).map((r) => r.id as string)
+  await writeAuditLogs(done.map((id) => ({ actor_id: g.user.profile.id, action: `quiz.question_${status}`, table_name: 'quiz_questions', record_id: id, after_data: { bulk: true } })))
+  revalidatePath('/quizzes/bank')
+  return { ok: true, count: done.length }
+}
+
+/** Bulk delete. A question already used in a quiz can't be deleted (it is skipped and counted, not an error). */
+export async function deleteQuestionsAction(ids: string[]): Promise<{ ok: true; deleted: number; kept: number } | Fail> {
+  const g = await requireManager()
+  if ('ok' in g) return g
+  const list = [...new Set(ids)].slice(0, MAX_BULK)
+  if (list.length === 0) return { ok: false, error: 'Tick at least one question.' }
+  let deleted = 0, kept = 0
+  const gone: string[] = []
+  for (const id of list) {
+    const { error } = await g.supabase.from('quiz_questions').delete().eq('id', id)
+    if (!error) { deleted++; gone.push(id) }
+    else if (error.code === '23503') kept++
+    else return { ok: false, error: friendly(error) }
+  }
+  await writeAuditLogs(gone.map((id) => ({ actor_id: g.user.profile.id, action: 'quiz.question_deleted', table_name: 'quiz_questions', record_id: id, after_data: { bulk: true } })))
+  revalidatePath('/quizzes/bank')
+  return { ok: true, deleted, kept }
+}
+
 export async function deleteQuestionAction(id: string): Promise<{ ok: true } | Fail> {
   const g = await requireManager()
   if ('ok' in g) return g

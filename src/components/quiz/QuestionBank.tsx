@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { deleteQuestionAction, saveQuestionAction, setQuestionStatusAction } from '@/lib/quiz/actions'
+import { deleteQuestionAction, deleteQuestionsAction, setQuestionsStatusAction, saveQuestionAction, setQuestionStatusAction } from '@/lib/quiz/actions'
 import type { QuestionInput, QuestionStatus, QuizQuestion } from '@/lib/quiz/types'
 import { card, dangerBtn, errorBox, ghostBtn, input, label, Pill, primaryBtn } from './ui'
 
@@ -19,10 +19,32 @@ export function QuestionBank({ questions }: { questions: QuizQuestion[] }) {
   const [form, setForm] = useState<QuestionInput | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<QuestionStatus | 'all'>('approved')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [note, setNote] = useState<string | null>(null)
 
   const counts = { approved: 0, draft: 0, archived: 0, all: questions.length }
   for (const q of questions) counts[q.status]++
   const shown = questions.filter((q) => tab === 'all' || q.status === tab)
+  const pickedShown = shown.filter((q) => picked.has(q.id))
+  const allTicked = shown.length > 0 && pickedShown.length === shown.length
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const ids = pickedShown.map((q) => q.id)
+  function bulkStatus(status: QuestionStatus) {
+    setNote(null)
+    run(() => setQuestionsStatusAction(ids, status), () => { setPicked(new Set()); setNote(`${ids.length} question${ids.length === 1 ? '' : 's'} updated.`) })
+  }
+  function bulkDelete() {
+    if (!confirm(`Delete ${ids.length} question${ids.length === 1 ? '' : 's'}? This can't be undone. (Questions already used in a quiz are kept — archive those instead.)`)) return
+    setNote(null)
+    setError(null)
+    start(async () => {
+      const r = await deleteQuestionsAction(ids)
+      if (!r.ok) { setError(r.error); return }
+      setPicked(new Set())
+      setNote(`${r.deleted} deleted${r.kept ? `, ${r.kept} kept because a quiz uses them (archive those instead)` : ''}.`)
+      router.refresh()
+    })
+  }
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
     setError(null)
@@ -87,11 +109,29 @@ export function QuestionBank({ questions }: { questions: QuizQuestion[] }) {
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }} role="tablist" aria-label="Question status">
         {(['approved', 'draft', 'archived', 'all'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} style={{ padding: '6px 14px', fontSize: '13px', fontWeight: tab === t ? 600 : 400, border: 'none', cursor: 'pointer', borderRadius: 'var(--radius-pill)', background: tab === t ? 'var(--brand)' : 'var(--surface-1)', color: tab === t ? 'white' : 'var(--text-secondary)' }}>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setPicked(new Set()); setNote(null) }} style={{ padding: '6px 14px', fontSize: '13px', fontWeight: tab === t ? 600 : 400, border: 'none', cursor: 'pointer', borderRadius: 'var(--radius-pill)', background: tab === t ? 'var(--brand)' : 'var(--surface-1)', color: tab === t ? 'white' : 'var(--text-secondary)' }}>
             {t[0].toUpperCase() + t.slice(1)} ({counts[t]})
           </button>
         ))}
       </div>
+
+      {note && <div role="status" style={{ marginBottom: '10px', fontSize: '14px', fontWeight: 600, color: 'var(--status-green)' }}>{note}</div>}
+      {shown.length > 0 && (
+        <div style={{ position: 'sticky', top: 0, zIndex: 5, display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', padding: '10px 14px', marginBottom: '10px', background: 'var(--paper)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)' }}>
+          <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer' }}>
+            <input type="checkbox" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(shown.map((q) => q.id)))} />
+            {pickedShown.length > 0 ? `${pickedShown.length} selected` : `Select all ${shown.length} shown`}
+          </label>
+          {pickedShown.length > 0 && (
+            <>
+              {pickedShown.some((q) => q.status !== 'approved') && <button style={primaryBtn} disabled={pending} onClick={() => bulkStatus('approved')}>Approve selected</button>}
+              {pickedShown.some((q) => q.status === 'approved') && <button style={ghostBtn} disabled={pending} onClick={() => bulkStatus('draft')}>Back to draft</button>}
+              {pickedShown.some((q) => q.status !== 'archived') && <button style={ghostBtn} disabled={pending} onClick={() => bulkStatus('archived')}>Archive selected</button>}
+              <button style={dangerBtn} disabled={pending} onClick={bulkDelete}>Delete selected</button>
+            </>
+          )}
+        </div>
+      )}
 
       {shown.length === 0 && <div style={{ ...card, textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>No {tab === 'all' ? '' : tab} questions yet.</div>}
 
@@ -99,9 +139,10 @@ export function QuestionBank({ questions }: { questions: QuizQuestion[] }) {
         {shown.map((q) => {
           const s = STATUS_STYLE[q.status]
           return (
-            <div key={q.id} style={card}>
+            <div key={q.id} style={{ ...card, outline: picked.has(q.id) ? '2px solid var(--brand)' : 'none' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', alignItems: 'flex-start' }}>
-                <div style={{ fontSize: '15px', fontWeight: 600, overflowWrap: 'anywhere' }}>{q.question_text}</div>
+                <input type="checkbox" aria-label="Select this question" checked={picked.has(q.id)} onChange={() => toggle(q.id)} style={{ marginTop: '5px', width: '17px', height: '17px', flexShrink: 0 }} />
+                <div style={{ fontSize: '15px', fontWeight: 600, overflowWrap: 'anywhere', flex: 1 }}>{q.question_text}</div>
                 <Pill bg={s.bg} color={s.color}>{s.text}</Pill>
               </div>
               <ol style={{ margin: '8px 0 6px', paddingLeft: '20px', fontSize: '14px' }}>
