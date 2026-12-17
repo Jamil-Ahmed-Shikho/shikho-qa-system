@@ -15,7 +15,7 @@ export async function createQuizCalendarEvents(quiz: CalendarQuiz, organizerEmai
   const admin = getSupabaseAdmin()
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')
   const description =
-    `Daily quiz — ${quiz.title}.\n\nOpen the Shikho Sales Excellence Portal → My quizzes${base ? ` (${base}/my-quizzes)` : ''} and start any time between the start and end of this block. ` +
+    `Daily quiz — ${quiz.title}.\n\n${base ? `Take the quiz: ${base}/my-quizzes/quiz/${quiz.id}\n(You'll be asked to sign in first if you aren't already.)\n\n` : ''}Start any time between the start and end of this block. ` +
     `You get ${quiz.durationMinutes} minutes once you press Start, and one attempt only.`
   const { data: existing } = await admin.from('quiz_calendar_events').select('group_key').eq('quiz_id', quiz.id)
   const done = new Set((existing ?? []).map((r) => r.group_key as string))

@@ -75,7 +75,9 @@ export function LoginPage() {
       return
     }
 
-    const destination = getRoleRedirect(profile.role as UserRole) || redirect
+    // Only follow a same-site path (never //host or a full URL) so a crafted link can't send people elsewhere.
+    const safeBack = redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/auth') && redirect !== '/dashboard' ? redirect : null
+    const destination = safeBack || getRoleRedirect(profile.role as UserRole) || redirect
     router.push(destination)
     router.refresh()
   }
