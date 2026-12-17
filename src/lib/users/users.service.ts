@@ -98,6 +98,23 @@ async function validateTags(tags: TagIds, selfId?: string): Promise<string | nul
 
 export { validateTags }
 
+// Team Lead to Cc on a frontline's account/password-reset email (Jamil, 2026-12-17): some
+// agents have stopped using the portal and forgotten their login, so their Team Lead should
+// know whenever credentials are (re)issued. Only ever applies to role='agent' — every other
+// role's account email is unchanged. Returns null (no Cc) when there's no Team Lead set, or
+// the Team Lead has no real, active login of their own to receive it.
+export async function resolveFrontlineTeamLeadCc(role: string, teamLeaderId: string | null): Promise<string | null> {
+  if (role !== 'agent' || !teamLeaderId) return null
+  const admin = getSupabaseAdmin()
+  const { data } = await admin
+    .from('users')
+    .select('email, is_active, account_status')
+    .eq('id', teamLeaderId)
+    .maybeSingle()
+  if (!data || !data.is_active || data.account_status !== 'active') return null
+  return data.email
+}
+
 function friendlyDbError(message: string, code?: string): string {
   if (code === '23505') {
     if (message.includes('emp_id')) return 'That Employee ID is already used by another user.'
@@ -216,11 +233,11 @@ export async function createAccount(
 export async function activateAccount(
   actor: AuthUser,
   id: string
-): Promise<Result<{ name: string; email: string; tempPassword: string }>> {
+): Promise<Result<{ name: string; email: string; tempPassword: string; role: string; team_leader_id: string | null }>> {
   const admin = getSupabaseAdmin()
   const { data: target } = await admin
     .from('users')
-    .select('name, email, role, account_status')
+    .select('name, email, role, account_status, team_leader_id')
     .eq('id', id)
     .single()
   if (!target) return { ok: false, error: 'User not found.' }
@@ -253,7 +270,7 @@ export async function activateAccount(
     return { ok: false, error: friendlyDbError(error.message, error.code) }
   }
 
-  return { ok: true, name: target.name, email: target.email, tempPassword }
+  return { ok: true, name: target.name, email: target.email, tempPassword, role: target.role, team_leader_id: target.team_leader_id }
 }
 
 // ── Update ───────────────────────────────────────────────────
@@ -411,11 +428,11 @@ export async function issueNewTempPassword(userId: string, authId: string): Prom
 export async function resetAccountPassword(
   actor: AuthUser,
   id: string
-): Promise<Result<{ name: string; email: string; tempPassword: string }>> {
+): Promise<Result<{ name: string; email: string; tempPassword: string; role: string; team_leader_id: string | null }>> {
   const admin = getSupabaseAdmin()
   const { data: target } = await admin
     .from('users')
-    .select('auth_id, name, email, role')
+    .select('auth_id, name, email, role, team_leader_id')
     .eq('id', id)
     .single()
   if (!target) return { ok: false, error: 'User not found.' }
@@ -427,5 +444,8 @@ export async function resetAccountPassword(
   const result = await issueNewTempPassword(id, target.auth_id)
   if (!result.ok) return result
 
-  return { ok: true, name: target.name, email: target.email, tempPassword: result.tempPassword }
+  return {
+    ok: true, name: target.name, email: target.email, tempPassword: result.tempPassword,
+    role: target.role, team_leader_id: target.team_leader_id,
+  }
 }

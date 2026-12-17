@@ -9,7 +9,7 @@
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { getSupabaseAdmin, getSupabaseServer } from '@/lib/supabase/server'
 import { MIN_PASSWORD_LENGTH } from '@/lib/users/constants'
-import { issueNewTempPassword } from '@/lib/users/users.service'
+import { issueNewTempPassword, resolveFrontlineTeamLeadCc } from '@/lib/users/users.service'
 import { sendSelfServicePasswordResetEmail } from '@/lib/users/mailer'
 import { writeAuditLogs } from '@/lib/users/audit-log'
 
@@ -73,7 +73,7 @@ export async function requestPasswordResetAction(rawEmail: string): Promise<{ ok
     const admin = getSupabaseAdmin()
     const { data: target } = await admin
       .from('users')
-      .select('id, auth_id, name, email, is_active, account_status')
+      .select('id, auth_id, name, email, is_active, account_status, role, team_leader_id')
       .eq('email', email)
       .maybeSingle()
     // No account, no real login yet (profile_only — a different, deliberate activation step,
@@ -96,7 +96,8 @@ export async function requestPasswordResetAction(rawEmail: string): Promise<{ ok
       return { ok: true }
     }
 
-    await sendSelfServicePasswordResetEmail(target.name, target.email, result.tempPassword)
+    const cc = await resolveFrontlineTeamLeadCc(target.role, target.team_leader_id)
+    await sendSelfServicePasswordResetEmail(target.name, target.email, result.tempPassword, cc)
     await writeAuditLogs([{
       actor_id: target.id, action: 'user.password_reset', table_name: 'users', record_id: target.id,
       after_data: { reason: 'self-service forgot-password' },

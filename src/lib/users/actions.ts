@@ -14,6 +14,7 @@ import {
   createAccount,
   requireUserAdmin,
   resetAccountPassword,
+  resolveFrontlineTeamLeadCc,
   setAccountActive,
   updateAccount,
   type TagIds,
@@ -61,7 +62,8 @@ export async function createUserAction(
 
   let emailSent = true
   try {
-    await sendWelcomeEmail(parsed.value.name, parsed.value.email, created.tempPassword)
+    const cc = await resolveFrontlineTeamLeadCc(parsed.value.role, tags.team_leader_id)
+    await sendWelcomeEmail(parsed.value.name, parsed.value.email, created.tempPassword, cc)
   } catch (err) {
     emailSent = false
     console.error('Welcome email failed:', err)
@@ -138,7 +140,8 @@ export async function resetUserPasswordAction(
 
   let emailSent = true
   try {
-    await sendPasswordResetEmail(result.name, result.email, result.tempPassword)
+    const cc = await resolveFrontlineTeamLeadCc(result.role, result.team_leader_id)
+    await sendPasswordResetEmail(result.name, result.email, result.tempPassword, cc)
   } catch (err) {
     emailSent = false
     console.error('Password reset email failed:', err)
@@ -168,7 +171,8 @@ export async function activateUserAction(
 
   let emailSent = true
   try {
-    await sendWelcomeEmail(result.name, result.email, result.tempPassword)
+    const cc = await resolveFrontlineTeamLeadCc(result.role, result.team_leader_id)
+    await sendWelcomeEmail(result.name, result.email, result.tempPassword, cc)
   } catch (err) {
     emailSent = false
     console.error('Welcome email failed:', err)
@@ -213,7 +217,8 @@ export async function activateUsersAction(
 
     let emailSent = true
     try {
-      await sendWelcomeEmail(result.name, result.email, result.tempPassword)
+      const cc = await resolveFrontlineTeamLeadCc(result.role, result.team_leader_id)
+      await sendWelcomeEmail(result.name, result.email, result.tempPassword, cc)
     } catch (err) {
       emailSent = false
       console.error('Welcome email failed for', result.email, err)

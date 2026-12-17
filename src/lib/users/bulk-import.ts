@@ -22,6 +22,7 @@ import {
   canManageRole,
   createAccount,
   EMPTY_TAGS,
+  resolveFrontlineTeamLeadCc,
   type TagIds,
 } from './users.service'
 import { validateUserInput, type NormalizedUserInput, type UserInput } from './validation'
@@ -362,7 +363,8 @@ export async function bulkCreateUsers(
           // email — created.tempPassword is null on this path.
           if (created.tempPassword) {
             try {
-              await sendWelcomeEmail(item.value.name, item.value.email, created.tempPassword)
+              const cc = await resolveFrontlineTeamLeadCc(item.value.role, tags.team_leader_id)
+              await sendWelcomeEmail(item.value.name, item.value.email, created.tempPassword, cc)
             } catch (err) {
               emailsFailed++
               console.error('Welcome email failed for', item.value.email, err)

@@ -127,16 +127,21 @@ function credentialsBody(intro: string, email: string, tempPassword: string): st
     ${appUrl ? `<a href="${escapeHtml(appUrl)}" style="display:inline-block;background:${BRAND.indigo};color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:600">Sign in</a>` : ''}`
 }
 
-async function send(to: string, subject: string, html: string) {
+async function send(to: string, subject: string, html: string, cc?: string | null) {
   await getTransporter().sendMail({
     from: `"${process.env.EMAIL_FROM_NAME ?? 'Shikho Sales Excellence Portal'}" <${process.env.EMAIL_FROM}>`,
     to,
+    cc: cc ?? undefined,
     subject,
     html,
   })
 }
 
-export async function sendWelcomeEmail(name: string, email: string, tempPassword: string) {
+// cc = the frontline's Team Leader (Jamil, 2026-12-17: some agents have stopped using the
+// portal and forgotten their login — their Team Leader should know whenever credentials are
+// (re)issued, so they can help). Resolved by resolveFrontlineTeamLeadCc() (users.service.ts);
+// always null for every role but agent, so this is a no-op for everyone else's account emails.
+export async function sendWelcomeEmail(name: string, email: string, tempPassword: string, cc?: string | null) {
   await send(
     email,
     `Account Created | ${name}`,
@@ -145,11 +150,12 @@ export async function sendWelcomeEmail(name: string, email: string, tempPassword
       'Your account is ready',
       'indigo',
       credentialsBody(`Hi ${escapeHtml(name)}, an account has been created for you.`, email, tempPassword)
-    )
+    ),
+    cc
   )
 }
 
-export async function sendPasswordResetEmail(name: string, email: string, tempPassword: string) {
+export async function sendPasswordResetEmail(name: string, email: string, tempPassword: string, cc?: string | null) {
   await send(
     email,
     `Password Reset | ${name}`,
@@ -158,14 +164,15 @@ export async function sendPasswordResetEmail(name: string, email: string, tempPa
       'A new temporary password has been issued',
       'indigo',
       credentialsBody(`Hi ${escapeHtml(name)}, an administrator reset your password.`, email, tempPassword)
-    )
+    ),
+    cc
   )
 }
 
 // Same mechanism as sendPasswordResetEmail (a fresh temp password, must_change_password on
 // next sign-in) — only the wording differs, since this one was triggered by the person
 // themselves via "Forgot password?" (src/lib/auth/password-actions.ts), not an admin.
-export async function sendSelfServicePasswordResetEmail(name: string, email: string, tempPassword: string) {
+export async function sendSelfServicePasswordResetEmail(name: string, email: string, tempPassword: string, cc?: string | null) {
   await send(
     email,
     `Password Reset | ${name}`,
@@ -177,7 +184,8 @@ export async function sendSelfServicePasswordResetEmail(name: string, email: str
         `Hi ${escapeHtml(name)}, we received a request to reset your password. If this wasn't you, contact your administrator.`,
         email, tempPassword
       )
-    )
+    ),
+    cc
   )
 }
 
