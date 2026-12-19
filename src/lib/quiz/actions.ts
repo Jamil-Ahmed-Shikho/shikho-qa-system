@@ -221,6 +221,20 @@ export async function publishQuizAction(id: string): Promise<{ ok: true; audienc
   return { ok: true, audience: data.audience, pool: data.pool }
 }
 
+export async function unpublishQuizAction(id: string): Promise<{ ok: true } | Fail> {
+  const g = await requireManager()
+  if ('ok' in g) return g
+  const { error } = await g.supabase.rpc('unpublish_quiz', { p_quiz_id: id })
+  if (error) return { ok: false, error: friendly(error) }
+  await writeAuditLogs([{ actor_id: g.user.profile.id, action: 'quiz.unpublished', table_name: 'quizzes', record_id: id }])
+  revalidatePath('/quizzes')
+  const actor = g.user.profile.id
+  after(async () => {
+    try { await cancelQuizCalendarEvents(id, actor) } catch (err) { console.error('quiz calendar cancel failed', err instanceof Error ? err.message : err) }
+  })
+  return { ok: true }
+}
+
 export async function cancelQuizAction(id: string): Promise<{ ok: true } | Fail> {
   const g = await requireManager()
   if ('ok' in g) return g

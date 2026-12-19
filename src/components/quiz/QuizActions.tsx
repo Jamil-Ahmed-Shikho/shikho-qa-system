@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { cancelQuizAction, deleteQuizDraftAction, publishQuizAction, setQuizManagerAction } from '@/lib/quiz/actions'
+import { cancelQuizAction, deleteQuizDraftAction, publishQuizAction, setQuizManagerAction, unpublishQuizAction } from '@/lib/quiz/actions'
 import { dangerBtn, errorBox, ghostBtn, primaryBtn } from './ui'
 
 export function QuizActions({ id, status }: { id: string; status: 'draft' | 'published' | 'cancelled' }) {
@@ -36,6 +36,12 @@ export function QuizActions({ id, status }: { id: string; status: 'draft' | 'pub
               run(() => deleteQuizDraftAction(id), () => { router.push('/quizzes'); router.refresh() })
             }}>Delete draft</button>
           </>
+        )}
+        {status === 'published' && (
+          <button style={ghostBtn} disabled={pending} onClick={() => {
+            if (!confirm('Move back to draft so you can change it? Publish it again when done. (Only possible before it opens.)')) return
+            run(() => unpublishQuizAction(id), () => router.refresh())
+          }}>Back to draft</button>
         )}
         {status === 'published' && (
           <button style={dangerBtn} disabled={pending} onClick={() => {

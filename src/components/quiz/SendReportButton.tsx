@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { sendQuizReportAction } from '@/lib/quiz/report-actions'
+import { sendDayReportAction } from '@/lib/quiz/report-actions'
 import { errorBox, primaryBtn } from './ui'
 
-export function SendReportButton({ quizId, closed, sentBefore }: { quizId: string; closed: boolean; sentBefore: boolean }) {
+export function SendReportButton({ date, closed, sentBefore }: { date: string; closed: boolean; sentBefore: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -18,13 +18,13 @@ export function SendReportButton({ quizId, closed, sentBefore }: { quizId: strin
         if (sentBefore && !confirm('This report was already sent. Send it again?')) return
         setError(null); setDone(null)
         start(async () => {
-          const r = await sendQuizReportAction(quizId)
+          const r = await sendDayReportAction(date)
           if (!r.ok) { setError(r.error); return }
           setDone(`${r.mode === 'test' ? 'Test email' : 'Report'} sent to ${r.to.length} address${r.to.length === 1 ? '' : 'es'}${r.cc.length ? ` (+${r.cc.length} in Cc)` : ''}.`)
           router.refresh()
         })
       }}>{pending ? 'Sending…' : sentBefore ? 'Send report again' : 'Send report'}</button>
-      {!closed && <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '8px 0 0' }}>Available once the quiz window closes, so absences are final.</p>}
+      {!closed && <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: '8px 0 0' }}>Available once the last quiz of the day closes, so absences are final.</p>}
     </div>
   )
 }
