@@ -2,9 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BackLink } from '@/components/common/BackLink'
 import { SendReportButton } from '@/components/quiz/SendReportButton'
+import { Highlights, KpiRow, ReportBanner, SummaryCard } from '@/components/quiz/report-ui'
 import { card } from '@/components/quiz/ui'
 import { formatDhakaDateTime } from '@/lib/dates/format'
-import { attendancePct, dayTitle, fmt, fmtSecs, toLeaders } from '@/lib/quiz/report'
+import { attendancePct, dayRows, dayTitle, fmt, fmtSecs, toLeaders } from '@/lib/quiz/report'
 import { loadLeaderboard } from '@/lib/quiz/quiz.service'
 import { loadDayReport, loadDaySendLog } from '@/lib/quiz/report.service'
 
@@ -21,11 +22,6 @@ export default async function QuizDayReportPage({ params }: { params: Promise<{ 
   const log = await loadDaySendLog(date, r.sessions.map((s) => s.quiz_id))
   const leaders = toLeaders(await loadLeaderboard('week').catch(() => []))
   const att = attendancePct(r.totals.attempted, r.totals.audience)
-  const kpi = (l: string, v: string, c: string) => (
-    <div style={{ ...card, flex: 1, minWidth: '130px', textAlign: 'center', padding: '12px' }}>
-      <div style={{ fontSize: '24px', fontWeight: 700, color: c }}>{v}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{l}</div>
-    </div>
-  )
   const table = (cols: string[], rows: React.ReactNode[][]) => (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -34,32 +30,22 @@ export default async function QuizDayReportPage({ params }: { params: Promise<{ 
       </table>
     </div>
   )
+  const rows = dayRows(r)
   return (
     <div>
       <BackLink href="/quizzes" label="Daily Quizzes" />
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Quiz report — {dayTitle(r.date)}</h1>
-      <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', margin: '0 0 16px' }}>
-        {r.sessions.length === 1 ? '1 quiz' : `${r.sessions.length} quizzes, counted as one result`}{r.closed ? '' : ' · not all closed yet — numbers will change'}
-      </p>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        {kpi('Attendance', `${att}%`, att >= 80 ? 'var(--status-green)' : att >= 60 ? 'var(--highlight)' : 'var(--alert)')}
-        {kpi('Attended', `${r.totals.attempted}/${r.totals.audience}`, 'var(--brand)')}
-        {kpi('Avg score (attended)', fmt(r.totals.avg_attended), 'var(--brand)')}
-        {kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), 'var(--accent)')}
-        {kpi('Avg time', fmtSecs(r.totals.avg_secs), 'var(--text-primary)')}
-      </div>
-
-      <div style={{ ...card, marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>By channel</h2>
-        {table(['Channel', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_channel.map((s) => [s.channel, `${s.attempted}/${s.audience}`, `${attendancePct(s.attempted, s.audience)}%`, fmt(s.avg_attended), fmt(s.avg_all)]))}
-      </div>
+      <ReportBanner title={`Daily Quiz Report — ${dayTitle(r.date)}`} subtitle={`${r.sessions.length === 1 ? '1 quiz' : `${r.sessions.length} quizzes, counted as one result`}${r.closed ? '' : ' · not all closed yet — numbers will change'}`} />
+      <KpiRow items={[
+        { label: 'Attendance', value: `${att}%`, color: att >= 80 ? 'var(--status-green)' : att >= 60 ? 'var(--highlight)' : 'var(--alert)', sub: `${r.totals.attempted} of ${r.totals.audience} agents` },
+        { label: 'Average score', value: fmt(r.totals.avg_attended), color: 'var(--brand)', sub: 'of those who attended' },
+        { label: 'Average time', value: fmtSecs(r.totals.avg_secs), color: 'var(--accent)', sub: 'minutes per quiz' },
+      ]} />
+      <Highlights rows={rows.channels} />
+      <SummaryCard title="By channel" first="Channel" attendedHead="Attended" rows={rows.channels} total={rows.total} />
+      <SummaryCard title="By Team Lead" first="Team Lead" attendedHead="Attended" rows={rows.teamLeads} total={rows.total} />
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Quizzes on this day</h2>
         {table(['Quiz', 'Live', 'Attended'], r.sessions.map((s) => [<Link key="q" href={`/quizzes/${s.quiz_id}`} style={{ color: 'var(--brand)', fontWeight: 600 }}>{s.title}</Link>, `${formatDhakaDateTime(s.window_start)} – ${formatDhakaDateTime(s.window_end)}`, `${s.attempted}/${s.audience}`]))}
-      </div>
-      <div style={{ ...card, marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>By Team Lead</h2>
-        {table(['Team Lead', 'Channel', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_tl.map((t) => [t.tl_name, t.channel, `${t.attempted}/${t.audience}`, <span key="a" style={{ color: attendancePct(t.attempted, t.audience) < 60 ? 'var(--alert)' : undefined, fontWeight: attendancePct(t.attempted, t.audience) < 60 ? 700 : 400 }}>{attendancePct(t.attempted, t.audience)}%</span>, fmt(t.avg_attended), fmt(t.avg_all)]))}
       </div>
       <div style={{ ...card, marginBottom: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Absent — scored 0 ({r.totals.audience - r.totals.attempted})</h2>
@@ -75,7 +61,7 @@ export default async function QuizDayReportPage({ params }: { params: Promise<{ 
       {leaders.length > 0 && (
         <div style={{ ...card, marginBottom: '16px' }}>
           <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 10px' }}>Leaderboard — this sales week so far (top 10)</h2>
-          {table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], leaders.map((l, i) => [i + 1, l.name, l.tl_name, fmt(l.avg), `${l.taken}/${l.total}`]))}
+          {table(['#', 'Agent', 'Team Lead', 'Average score', 'Quizzes attended'], leaders.map((l, i) => [i + 1, l.name, l.tl_name, fmt(l.avg), `${l.taken}/${l.total}`]))}
         </div>
       )}
       {r.hardest.length > 0 && (

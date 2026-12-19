@@ -4,6 +4,8 @@
 // ============================================================
 
 import { BRAND, emailShell, escapeHtml } from '@/lib/users/mailer'
+import { highlightBlock, kpiRow, plainTable, reportButton, scoreNote, section, summaryTable } from './report-email'
+import { byAttendance, type SummaryRow } from './report-shared'
 import { formatDhakaDateTime } from '@/lib/dates/format'
 import type { LeaderboardRow } from './badges'
 
@@ -44,58 +46,51 @@ export function quizReportSubject(r: QuizReport): string {
   return `Shikho Sales Excellence Portal — Daily Quiz Report | ${dayTitle(r.date)} | ${att}% attended`
 }
 
-const th = `padding:6px 8px;text-align:left;font-size:11.5px;color:${BRAND.muted};border-bottom:1px solid ${BRAND.border};font-weight:600`
-const td = `padding:6px 8px;font-size:13px;color:${BRAND.ink};border-bottom:1px solid ${BRAND.border}`
-const h = (t: string) => `<h3 style="margin:22px 0 8px;font-size:14px;color:${BRAND.indigo}">${escapeHtml(t)}</h3>`
-
-function kpi(label: string, value: string, color: string): string {
-  return `<td style="padding:10px;text-align:center;background:${BRAND.surface};border-radius:10px"><div style="font-size:22px;font-weight:700;color:${color}">${escapeHtml(value)}</div><div style="font-size:11.5px;color:${BRAND.muted}">${escapeHtml(label)}</div></td>`
+export function dayRows(r: QuizReport): { channels: SummaryRow[]; teamLeads: SummaryRow[]; total: SummaryRow } {
+  return {
+    channels: r.by_channel.map((s) => ({ label: s.channel, audience: s.audience, attempted: s.attempted, avg: s.avg_attended })),
+    teamLeads: r.by_tl.map((t) => ({ label: t.tl_name, sub: t.channel, audience: t.audience, attempted: t.attempted, avg: t.avg_attended })).sort(byAttendance),
+    total: { label: 'Total', audience: r.totals.audience, attempted: r.totals.attempted, avg: r.totals.avg_attended },
+  }
 }
 
 export function quizReportHtml(r: QuizReport, url: string | null): string {
   const att = attendancePct(r.totals.attempted, r.totals.audience)
   const attColor = att >= 80 ? BRAND.green : att >= 60 ? BRAND.sunrise : BRAND.coral
-  const rows = (items: string[]) => items.join('')
-  const channelRows = r.by_channel.map((s) => `<tr><td style="${td}">${escapeHtml(s.channel)}</td><td style="${td}">${s.attempted}/${s.audience}</td><td style="${td}">${attendancePct(s.attempted, s.audience)}%</td><td style="${td}">${fmt(s.avg_attended)}</td><td style="${td}">${fmt(s.avg_all)}</td></tr>`)
-  const sessionRows = r.sessions.map((s) => `<tr><td style="${td}">${escapeHtml(s.title)}</td><td style="${td}">${escapeHtml(formatDhakaDateTime(s.window_start))} – ${escapeHtml(formatDhakaDateTime(s.window_end))}</td><td style="${td}">${s.attempted}/${s.audience}</td></tr>`)
-  const tlRows = r.by_tl.map((t) => {
-    const a = attendancePct(t.attempted, t.audience)
-    return `<tr><td style="${td}">${escapeHtml(t.tl_name)}</td><td style="${td}">${escapeHtml(t.channel)}</td><td style="${td};color:${a < 60 ? BRAND.coral : BRAND.ink};font-weight:${a < 60 ? 700 : 400}">${t.attempted}/${t.audience} (${a}%)</td><td style="${td}">${fmt(t.avg_attended)}</td><td style="${td}">${fmt(t.avg_all)}</td></tr>`
-  })
+  const rows = dayRows(r)
   const byTlAbsent = new Map<string, string[]>()
   for (const a of r.absentees) byTlAbsent.set(a.tl_name, [...(byTlAbsent.get(a.tl_name) ?? []), a.name])
   const absentBlock = r.absentees.length === 0
     ? `<p style="font-size:13px;color:${BRAND.green};margin:0">Everyone attended.</p>`
-    : [...byTlAbsent.entries()].map(([tl, names]) => `<p style="font-size:13px;margin:0 0 6px;color:${BRAND.ink}"><b>${escapeHtml(tl)}</b> (${names.length}): ${names.map(escapeHtml).join(', ')}</p>`).join('')
+    : [...byTlAbsent.entries()].map(([tl, names]) => `<p style="font-size:12.5px;margin:0 0 6px;color:${BRAND.ink}"><b>${escapeHtml(tl)}</b> (${names.length}): ${names.map(escapeHtml).join(', ')}</p>`).join('')
       + (r.totals.audience - r.totals.attempted > r.absentees.length ? `<p style="font-size:12px;color:${BRAND.muted};margin:4px 0 0">…and ${r.totals.audience - r.totals.attempted - r.absentees.length} more (see the full report).</p>` : '')
-  const topRows = r.top.map((t, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}">${escapeHtml(t.name)}</td><td style="${td}">${escapeHtml(t.tl_name)}</td><td style="${td}">${fmt(t.pct)}</td><td style="${td}">${fmtSecs(t.secs)}</td></tr>`)
-  const hardRows = r.hardest.map((q) => `<tr><td style="${td}">${escapeHtml(q.question_text)}</td><td style="${td};white-space:nowrap">${q.correct_pct}% correct (${q.answered})</td></tr>`)
-  const table = (head: string[], body: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${head.map((x) => `<th style="${th}">${escapeHtml(x)}</th>`).join('')}</tr>${rows(body)}</table>`
 
   const body = `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="6" style="border-collapse:separate"><tr>
-${kpi('Attendance', `${att}%`, attColor)}${kpi('Avg score (attended)', fmt(r.totals.avg_attended), BRAND.indigo)}${kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), BRAND.magenta)}${kpi('Avg time', fmtSecs(r.totals.avg_secs), BRAND.ink)}
-</tr></table>
-<p style="font-size:12.5px;color:${BRAND.muted};margin:8px 0 0">${r.totals.attempted} of ${r.totals.audience} agents attended · ${escapeHtml(dayTitle(r.date))} · ${r.sessions.length} quiz${r.sessions.length === 1 ? '' : 'zes'}, counted as one result</p>
-${h('By channel')}${table(['Channel', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], channelRows)}
-${r.sessions.length > 1 ? h('Quiz times') + table(['Quiz', 'Live', 'Attended'], sessionRows) : ''}
-${h('By Team Lead')}${table(['Team Lead', 'Channel', 'Attended', 'Avg (attended)', 'Avg (all)'], tlRows)}
-${h('Absent — scored 0')}${absentBlock}
-${r.top.length ? h('Top scorers') + table(['#', 'Agent', 'Team Lead', 'Score', 'Time'], topRows) : ''}
-${r.leaders?.length ? h('Leaderboard — this sales week so far (top 10)') + table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], r.leaders.map((l, i) => `<tr><td style="${td}">${i + 1}</td><td style="${td}">${escapeHtml(l.name)}</td><td style="${td}">${escapeHtml(l.tl_name)}</td><td style="${td}">${fmt(l.avg)}</td><td style="${td}">${l.taken}/${l.total}</td></tr>`)) : ''}
-${r.hardest.length ? h('Hardest questions') + table(['Question', 'Result'], hardRows) : ''}
-${url ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 22px;background:${BRAND.indigo};color:#fff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:600">Open the full report</a></p>` : ''}`
-  return emailShell('Daily Quiz Report', dayTitle(r.date), att >= 60 ? 'indigo' : 'sunrise', body, 640)
+${kpiRow([
+    { label: 'Attendance', value: `${att}%`, color: attColor, sub: `${r.totals.attempted} of ${r.totals.audience} agents` },
+    { label: 'Average score', value: fmt(r.totals.avg_attended), color: BRAND.indigo, sub: 'of those who attended' },
+    { label: 'Average time', value: fmtSecs(r.totals.avg_secs), color: BRAND.magenta, sub: 'minutes per quiz' },
+  ])}
+${highlightBlock(rows.channels)}
+${section('By channel')}${summaryTable('Channel', 'Attended', rows.channels, rows.total)}${scoreNote}
+${r.sessions.length > 1 ? section('Quiz times') + plainTable(['Quiz', 'Live', 'Attended'], r.sessions.map((s) => [s.title, `${formatDhakaDateTime(s.window_start)} – ${formatDhakaDateTime(s.window_end)}`, `${s.attempted} of ${s.audience}`])) : ''}
+${section('By Team Lead')}${summaryTable('Team Lead', 'Attended', rows.teamLeads, rows.total)}
+${r.top.length ? section('Top scorers') + plainTable(['#', 'Agent', 'Team Lead', 'Score', 'Time'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.pct), fmtSecs(t.secs)])) : ''}
+${r.leaders?.length ? section('Leaderboard — this sales week so far (top 10)') + plainTable(['#', 'Agent', 'Team Lead', 'Average score', 'Quizzes attended'], r.leaders.map((l, i) => [i + 1, l.name, l.tl_name, fmt(l.avg), `${l.taken} of ${l.total}`])) : ''}
+${r.hardest.length ? section('Hardest questions') + plainTable(['Question', 'Answered correctly'], r.hardest.map((q) => [q.question_text, `${q.correct_pct}% of ${q.answered}`])) : ''}
+${section(`Absent — ${r.totals.audience - r.totals.attempted} agents`)}${absentBlock}
+${reportButton(url)}`
+  return emailShell('Daily Quiz Report', dayTitle(r.date), 'indigo', body, 680)
 }
 
 export function quizReportText(r: QuizReport, url: string | null): string {
   const L: string[] = [
     `Daily Quiz Report — ${dayTitle(r.date)}`,
-    `Attendance ${attendancePct(r.totals.attempted, r.totals.audience)}% (${r.totals.attempted} of ${r.totals.audience}) · avg score ${fmt(r.totals.avg_attended)} (attended) / ${fmt(r.totals.avg_all)} (all, absent = 0) · avg time ${fmtSecs(r.totals.avg_secs)}`,
+    `Attendance ${attendancePct(r.totals.attempted, r.totals.audience)}% (${r.totals.attempted} of ${r.totals.audience}) · average score ${fmt(r.totals.avg_attended)} (those who attended) · average time ${fmtSecs(r.totals.avg_secs)}`,
     '', 'BY CHANNEL',
-    ...r.by_channel.map((s) => `  ${s.channel}: ${s.attempted}/${s.audience} (${attendancePct(s.attempted, s.audience)}%) · avg ${fmt(s.avg_attended)} / all ${fmt(s.avg_all)}`),
+    ...r.by_channel.map((s) => `  ${s.channel}: ${s.attempted}/${s.audience} (${attendancePct(s.attempted, s.audience)}%) · average score ${fmt(s.avg_attended)}`),
     '', 'BY TEAM LEAD',
-    ...r.by_tl.map((t) => `  ${t.tl_name} (${t.channel}): ${t.attempted}/${t.audience} (${attendancePct(t.attempted, t.audience)}%) · avg ${fmt(t.avg_attended)} / all ${fmt(t.avg_all)}`),
+    ...r.by_tl.map((t) => `  ${t.tl_name} (${t.channel}): ${t.attempted}/${t.audience} (${attendancePct(t.attempted, t.audience)}%) · average score ${fmt(t.avg_attended)}`),
     '', `ABSENT (${r.totals.audience - r.totals.attempted})`,
     ...(r.absentees.length ? r.absentees.map((a) => `  ${a.name} — ${a.tl_name}`) : ['  Everyone attended.']),
   ]

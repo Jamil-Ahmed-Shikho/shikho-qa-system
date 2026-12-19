@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
 import { SendPeriodReportButton } from '@/components/quiz/SendPeriodReportButton'
+import { Highlights, KpiRow, ReportBanner, SummaryCard } from '@/components/quiz/report-ui'
 import { card } from '@/components/quiz/ui'
 import { formatDhakaDateTime } from '@/lib/dates/format'
-import { PERIOD_LABEL, isReportPeriod, periodDayLabel, periodRangeLabel, type ReportPeriod } from '@/lib/quiz/period-report'
+import { PERIOD_LABEL, isReportPeriod, periodDayLabel, periodRangeLabel, periodRows, type ReportPeriod } from '@/lib/quiz/period-report'
 import { attendancePct, fmt } from '@/lib/quiz/report'
 import { loadPeriodReport, loadPeriodSendLog } from '@/lib/quiz/report.service'
 
@@ -24,16 +25,11 @@ export default async function PeriodReportPage({ searchParams }: { searchParams:
       </table>
     </div>
   )
-  const kpi = (l: string, v: string, c: string) => (
-    <div style={{ ...card, flex: 1, minWidth: '130px', textAlign: 'center', padding: '12px' }}>
-      <div style={{ fontSize: '24px', fontWeight: 700, color: c }}>{v}</div><div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{l}</div>
-    </div>
-  )
   const h2 = { fontSize: '16px', fontWeight: 600, margin: '0 0 10px' } as const
   return (
     <div>
       <BackLink href="/quizzes" label="Daily Quizzes" />
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 12px' }}>Weekly &amp; monthly quiz report</h1>
+      <ReportBanner title="Weekly &amp; monthly quiz report" subtitle={r ? `${periodRangeLabel(r)} · closed quizzes only` : 'Closed quizzes only'} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
         {(Object.keys(PERIOD_LABEL) as ReportPeriod[]).map((p) => (
           <Link key={p} href={`/quizzes/reports?period=${p}`} style={{ padding: '6px 14px', borderRadius: '999px', fontSize: '13.5px', fontWeight: 600, textDecoration: 'none', border: '1px solid var(--border)', background: p === period ? 'var(--brand)' : 'var(--paper)', color: p === period ? '#fff' : 'var(--text-secondary)' }}>{PERIOD_LABEL[p]}</Link>
@@ -41,26 +37,21 @@ export default async function PeriodReportPage({ searchParams }: { searchParams:
       </div>
       {!r ? <div style={card}>You don&apos;t have access to this report.</div> : (
         <>
-          <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', margin: '0 0 14px' }}>{periodRangeLabel(r)} · closed quizzes only — a quiz still open is not counted yet.</p>
           {r.totals.quizzes === 0 ? <div style={card}>No closed quizzes in this period.</div> : (
             <>
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                {kpi('Quizzes', String(r.totals.quizzes), 'var(--brand)')}
-                {kpi('Attendance', `${attendancePct(r.totals.attended, r.totals.slots)}%`, 'var(--brand)')}
-                {kpi('Avg score (attended)', fmt(r.totals.avg_attended), 'var(--brand)')}
-                {kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), 'var(--accent)')}
-              </div>
+              <KpiRow items={[
+                { label: 'Attendance', value: `${attendancePct(r.totals.attended, r.totals.slots)}%`, color: 'var(--brand)', sub: `${r.totals.attended} of ${r.totals.slots} quiz turns` },
+                { label: 'Average score', value: fmt(r.totals.avg_attended), color: 'var(--brand)', sub: 'of those who attended' },
+                { label: 'Quizzes', value: String(r.totals.quizzes), color: 'var(--accent)', sub: `${r.totals.agents} agents` },
+              ]} />
+              <Highlights rows={periodRows(r).channels} />
+              <SummaryCard title="By channel" first="Channel" attendedHead="Quiz turns attended" rows={periodRows(r).channels} total={periodRows(r).total} />
               <div style={{ ...card, marginBottom: '16px' }}><h2 style={h2}>Day by day</h2>
-                {table(['Date', 'Attended', 'Avg (attended)', 'Avg (all)', ''], r.days.map((q) => [periodDayLabel(q.day), `${q.attempted}/${q.audience} (${attendancePct(q.attempted, q.audience)}%)`, fmt(q.avg_attended), fmt(q.avg_all), <Link key="l" href={`/quizzes/day/${q.day}`} style={{ color: 'var(--brand)', fontWeight: 600 }}>Report →</Link>]))}
+                {table(['Date', 'Attended', 'Average score', ''], r.days.map((q) => [periodDayLabel(q.day), `${q.attempted}/${q.audience} (${attendancePct(q.attempted, q.audience)}%)`, fmt(q.avg_attended), <Link key="l" href={`/quizzes/day/${q.day}`} style={{ color: 'var(--brand)', fontWeight: 600 }}>Report →</Link>]))}
               </div>
-              <div style={{ ...card, marginBottom: '16px' }}><h2 style={h2}>By channel</h2>
-                {table(['Channel', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_channel.map((s) => [s.channel, `${s.attended}/${s.slots}`, `${attendancePct(s.attended, s.slots)}%`, fmt(s.avg_attended), fmt(s.avg_all)]))}
-              </div>
-              <div style={{ ...card, marginBottom: '16px' }}><h2 style={h2}>By Team Lead</h2>
-                {table(['Team Lead', 'Channel', 'Agents', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_tl.map((t) => [t.tl_name, t.channel, t.agents, <span key="a" style={{ color: attendancePct(t.attended, t.slots) < 60 ? 'var(--alert)' : undefined, fontWeight: attendancePct(t.attended, t.slots) < 60 ? 700 : 400 }}>{attendancePct(t.attended, t.slots)}%</span>, fmt(t.avg_attended), fmt(t.avg_all)]))}
-              </div>
+              <SummaryCard title="By Team Lead" first="Team Lead" attendedHead="Quiz turns attended" rows={periodRows(r).teamLeads} total={periodRows(r).total} />
               {r.top.length > 0 && <div style={{ ...card, marginBottom: '16px' }}><h2 style={h2}>Leaderboard — top 10 for the period</h2>
-                {table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.avg_all), `${t.attended}/${t.slots}`]))}
+                {table(['#', 'Agent', 'Team Lead', 'Score (missed quiz = 0)', 'Quizzes attended'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.avg_all), `${t.attended}/${t.slots}`]))}
               </div>}
               {r.most_missed.length > 0 && <div style={{ ...card, marginBottom: '16px' }}><h2 style={h2}>Missed the most quizzes</h2>
                 {table(['Agent', 'Team Lead', 'Channel', 'Missed'], r.most_missed.map((m) => [m.name, m.tl_name, m.channel, `${m.missed} of ${m.slots}`]))}

@@ -2,7 +2,9 @@
 // Weekly / monthly Daily Quiz report (schema_146) — types + email. Pure: data in, subject/html/text out.
 // ============================================================
 
-import { BRAND, emailShell, escapeHtml } from '@/lib/users/mailer'
+import { BRAND, emailShell } from '@/lib/users/mailer'
+import { highlightBlock, kpiRow, plainTable, reportButton, scoreNote, section, summaryTable } from './report-email'
+import { byAttendance, type SummaryRow } from './report-shared'
 import { attendancePct, fmt } from './report'
 
 export type ReportPeriod = 'week' | 'last_week' | 'month' | 'last_month'
@@ -29,37 +31,41 @@ export function periodReportSubject(r: PeriodReport): string {
   return `Shikho Sales Excellence Portal — Quiz ${r.period.includes('month') ? 'Monthly' : 'Weekly'} Report | ${periodRangeLabel(r)} | ${attendancePct(r.totals.attended, r.totals.slots)}% attended`
 }
 
-const th = `padding:6px 8px;text-align:left;font-size:11.5px;color:${BRAND.muted};border-bottom:1px solid ${BRAND.border};font-weight:600`
-const td = `padding:6px 8px;font-size:13px;color:${BRAND.ink};border-bottom:1px solid ${BRAND.border}`
-const h = (t: string) => `<h3 style="margin:22px 0 8px;font-size:14px;color:${BRAND.indigo}">${escapeHtml(t)}</h3>`
-const kpi = (label: string, value: string, color: string) => `<td style="padding:10px;text-align:center;background:${BRAND.surface};border-radius:10px"><div style="font-size:22px;font-weight:700;color:${color}">${escapeHtml(value)}</div><div style="font-size:11.5px;color:${BRAND.muted}">${escapeHtml(label)}</div></td>`
-const table = (head: string[], body: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>${head.map((x) => `<th style="${th}">${escapeHtml(x)}</th>`).join('')}</tr>${body.join('')}</table>`
-const row = (cells: (string | number)[]) => `<tr>${cells.map((c) => `<td style="${td}">${escapeHtml(String(c))}</td>`).join('')}</tr>`
+export function periodRows(r: PeriodReport): { channels: SummaryRow[]; teamLeads: SummaryRow[]; total: SummaryRow } {
+  return {
+    channels: r.by_channel.map((s) => ({ label: s.channel, audience: s.slots, attempted: s.attended, avg: s.avg_attended })),
+    teamLeads: r.by_tl.map((t) => ({ label: t.tl_name, sub: `${t.channel} · ${t.agents} agents`, audience: t.slots, attempted: t.attended, avg: t.avg_attended })).sort(byAttendance),
+    total: { label: 'Total', audience: r.totals.slots, attempted: r.totals.attended, avg: r.totals.avg_attended },
+  }
+}
 
 export function periodReportHtml(r: PeriodReport, url: string | null): string {
   const att = attendancePct(r.totals.attended, r.totals.slots)
   const attColor = att >= 80 ? BRAND.green : att >= 60 ? BRAND.sunrise : BRAND.coral
+  const rows = periodRows(r)
   const body = `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="6" style="border-collapse:separate"><tr>
-${kpi('Quizzes', String(r.totals.quizzes), BRAND.indigo)}${kpi('Attendance', `${att}%`, attColor)}${kpi('Avg score (attended)', fmt(r.totals.avg_attended), BRAND.indigo)}${kpi('Avg score (all, absent = 0)', fmt(r.totals.avg_all), BRAND.magenta)}
-</tr></table>
-<p style="font-size:12.5px;color:${BRAND.muted};margin:8px 0 0">${escapeHtml(periodRangeLabel(r))} · ${r.totals.agents} agents · ${r.totals.attended} of ${r.totals.slots} daily places attended · closed quizzes only</p>
-${r.days.length ? h('Day by day') + table(['Date', 'Attended', 'Avg (attended)', 'Avg (all)'], r.days.map((q) => row([dayLabel(q.day), `${q.attempted}/${q.audience} (${attendancePct(q.attempted, q.audience)}%)`, fmt(q.avg_attended), fmt(q.avg_all)]))) : ''}
-${h('By channel')}${table(['Channel', 'Attended', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_channel.map((s) => row([s.channel, `${s.attended}/${s.slots}`, `${attendancePct(s.attended, s.slots)}%`, fmt(s.avg_attended), fmt(s.avg_all)])))}
-${h('By Team Lead')}${table(['Team Lead', 'Channel', 'Agents', 'Attendance', 'Avg (attended)', 'Avg (all)'], r.by_tl.map((t) => row([t.tl_name, t.channel, t.agents, `${attendancePct(t.attended, t.slots)}%`, fmt(t.avg_attended), fmt(t.avg_all)])))}
-${r.top.length ? h('Leaderboard — top 10 for the period') + table(['#', 'Agent', 'Team Lead', 'Avg score', 'Quizzes'], r.top.map((t, i) => row([i + 1, t.name, t.tl_name, fmt(t.avg_all), `${t.attended}/${t.slots}`]))) : ''}
-${r.most_missed.length ? h('Missed the most quizzes') + table(['Agent', 'Team Lead', 'Channel', 'Missed'], r.most_missed.map((m) => row([m.name, m.tl_name, m.channel, `${m.missed} of ${m.slots}`]))) : ''}
-${url ? `<p style="margin:24px 0 0;text-align:center"><a href="${escapeHtml(url)}" style="display:inline-block;padding:10px 22px;background:${BRAND.indigo};color:#fff;text-decoration:none;border-radius:999px;font-size:14px;font-weight:600">Open the full report</a></p>` : ''}`
-  return emailShell(r.period.includes('month') ? 'Monthly Quiz Report' : 'Weekly Quiz Report', periodRangeLabel(r), att >= 60 ? 'indigo' : 'sunrise', body, 680)
+${kpiRow([
+    { label: 'Attendance', value: `${att}%`, color: attColor, sub: `${r.totals.attended} of ${r.totals.slots} quiz turns` },
+    { label: 'Average score', value: fmt(r.totals.avg_attended), color: BRAND.indigo, sub: 'of those who attended' },
+    { label: 'Quizzes', value: String(r.totals.quizzes), color: BRAND.magenta, sub: `${r.totals.agents} agents` },
+  ])}
+${highlightBlock(rows.channels)}
+${section('By channel')}${summaryTable('Channel', 'Quiz turns attended', rows.channels, rows.total)}${scoreNote}
+${r.days.length ? section('Day by day') + summaryTable('Date', 'Attended', r.days.map((q) => ({ label: dayLabel(q.day), audience: q.audience, attempted: q.attempted, avg: q.avg_attended })), rows.total) : ''}
+${section('By Team Lead')}${summaryTable('Team Lead', 'Quiz turns attended', rows.teamLeads, rows.total)}
+${r.top.length ? section('Leaderboard — top 10 for the period') + plainTable(['#', 'Agent', 'Team Lead', 'Score (missed quiz = 0)', 'Quizzes attended'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.avg_all), `${t.attended} of ${t.slots}`])) : ''}
+${r.most_missed.length ? section('Missed the most quizzes') + plainTable(['Agent', 'Team Lead', 'Channel', 'Missed'], r.most_missed.map((m) => [m.name, m.tl_name, m.channel, `${m.missed} of ${m.slots}`])) : ''}
+${reportButton(url)}`
+  return emailShell(r.period.includes('month') ? 'Monthly Quiz Report' : 'Weekly Quiz Report', periodRangeLabel(r), 'indigo', body, 680)
 }
 
 export function periodReportText(r: PeriodReport, url: string | null): string {
   const L = [
     `${r.period.includes('month') ? 'Monthly' : 'Weekly'} Quiz Report — ${periodRangeLabel(r)}`,
-    `${r.totals.quizzes} quizzes · attendance ${attendancePct(r.totals.attended, r.totals.slots)}% · avg ${fmt(r.totals.avg_attended)} (attended) / ${fmt(r.totals.avg_all)} (all, absent = 0)`,
-    '', 'DAY BY DAY', ...r.days.map((q) => `  ${dayLabel(q.day)}: ${q.attempted}/${q.audience} · avg ${fmt(q.avg_attended)} / all ${fmt(q.avg_all)}`),
-    '', 'BY CHANNEL', ...r.by_channel.map((s) => `  ${s.channel}: ${attendancePct(s.attended, s.slots)}% attended · avg ${fmt(s.avg_attended)} / all ${fmt(s.avg_all)}`),
-    '', 'BY TEAM LEAD', ...r.by_tl.map((t) => `  ${t.tl_name} (${t.channel}): ${attendancePct(t.attended, t.slots)}% attended · avg ${fmt(t.avg_attended)} / all ${fmt(t.avg_all)}`),
+    `${r.totals.quizzes} quizzes · attendance ${attendancePct(r.totals.attended, r.totals.slots)}% · average score ${fmt(r.totals.avg_attended)} (those who attended)`,
+    '', 'DAY BY DAY', ...r.days.map((q) => `  ${dayLabel(q.day)}: ${q.attempted}/${q.audience} · average score ${fmt(q.avg_attended)}`),
+    '', 'BY CHANNEL', ...r.by_channel.map((s) => `  ${s.channel}: ${attendancePct(s.attended, s.slots)}% attended · average score ${fmt(s.avg_attended)}`),
+    '', 'BY TEAM LEAD', ...r.by_tl.map((t) => `  ${t.tl_name} (${t.channel}): ${attendancePct(t.attended, t.slots)}% attended · average score ${fmt(t.avg_attended)}`),
   ]
   if (r.top.length) L.push('', 'LEADERBOARD — TOP 10', ...r.top.map((t, i) => `  ${i + 1}. ${t.name} (${t.tl_name}) ${fmt(t.avg_all)} · ${t.attended}/${t.slots}`))
   if (r.most_missed.length) L.push('', 'MISSED THE MOST', ...r.most_missed.map((m) => `  ${m.name} (${m.tl_name}): ${m.missed} of ${m.slots}`))
