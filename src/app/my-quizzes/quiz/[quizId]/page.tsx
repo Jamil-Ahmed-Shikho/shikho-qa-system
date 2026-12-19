@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
+import { RefreshWhenOpen } from '@/components/quiz/RefreshWhenOpen'
 import { StartQuizButton } from '@/components/quiz/StartQuizButton'
 import { card } from '@/components/quiz/ui'
 import { formatDhakaDateTime } from '@/lib/dates/format'
@@ -34,7 +35,7 @@ export default async function OpenQuizPage({ params }: { params: Promise<{ quizI
           </div>
           {q.state === 'live' && <StartQuizButton quizId={q.quiz_id} resume={false} minutes={minutes} />}
           {q.state === 'in_progress' && q.attempt_id && <StartQuizButton quizId={q.quiz_id} resume minutes={minutes} />}
-          {q.state === 'upcoming' && <div style={{ fontSize: '15px' }}>This quiz opens at <strong>{formatDhakaDateTime(q.window_start)}</strong>. Come back then and use this same link.</div>}
+          {q.state === 'upcoming' && <div style={{ fontSize: '15px' }}>This quiz opens at <strong>{formatDhakaDateTime(q.window_start)}</strong>. The Take the quiz button will appear here by itself.<RefreshWhenOpen opensAt={q.window_start} nowIso={new Date().toISOString()} /></div>}
           {q.state === 'done' && q.attempt_id && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '24px', fontWeight: 700, color: 'var(--brand)' }}>{q.score_percent}%</span>

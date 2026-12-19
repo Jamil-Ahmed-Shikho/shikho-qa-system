@@ -28,7 +28,9 @@ export default async function AgentDashboardPage() {
     loadQuizSummary(now),
     loadMonthRevenueUsd(user.profile.id, now),
     loadCoachingSummary(user.profile.id, now),
-    safe<MyQuiz | null>(loadMyQuizzes().then((l) => l.find((q) => q.state === 'in_progress' || q.state === 'live') ?? null), null),
+    // A quiz that is open now wins; otherwise the next one still to open.
+    safe<MyQuiz | null>(loadMyQuizzes().then((l) => l.find((q) => q.state === 'in_progress' || q.state === 'live')
+      ?? l.filter((q) => q.state === 'upcoming').sort((a, b) => a.window_start.localeCompare(b.window_start))[0] ?? null), null),
     safe<TopRow[]>(loadLeaderboard('week').then((rows) => rankRows(rows.filter((r) => !!team && r.team_name === team)).map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
     safe<TopRow[]>(loadCallQualityLeaderboard('last_week', team).then((rows) => rows.map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
   ])

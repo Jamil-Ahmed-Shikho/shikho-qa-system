@@ -1,3 +1,4 @@
+import { RefreshWhenOpen } from '@/components/quiz/RefreshWhenOpen'
 import Link from 'next/link'
 import type { AgentDashboard, RygStatus } from '@/lib/agents/agent-dashboard.service'
 import type { AgentQuizSummary, CoachingSummary } from '@/lib/agents/agent-home.service'
@@ -155,7 +156,19 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
         <Banner href={`/my-audits/${openReviewRequest.auditId}`} tone="brand">Your Review Request is {openReviewRequest.status === 'with_team_lead' ? 'with your Team Lead' : 'with the Deputy Manager'} →</Banner>
       )}
 
-      {liveQuiz ? (
+      {liveQuiz?.state === 'upcoming' ? (
+        <div style={{ ...card, border: '1.5px solid var(--brand)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <RefreshWhenOpen opensAt={liveQuiz.window_start} nowIso={nowIso} />
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--brand)' }}>YOUR NEXT QUIZ</div>
+            <div style={{ fontSize: '16px', fontWeight: 600 }}>{liveQuiz.title}</div>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>Opens {formatDhakaDateTime(liveQuiz.window_start)} · {liveQuiz.question_count} questions · {Math.round(liveQuiz.duration_seconds / 60)} minutes</div>
+          </div>
+          <Link href={`/my-quizzes/quiz/${liveQuiz.quiz_id}`} style={{ padding: '10px 24px', borderRadius: 'var(--radius-pill)', background: 'var(--brand)', color: 'white', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
+            View quiz
+          </Link>
+        </div>
+      ) : liveQuiz ? (
         <div style={{ ...card, border: '1.5px solid var(--accent)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--accent)' }}>DO THIS NOW</div>
