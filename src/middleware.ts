@@ -117,7 +117,11 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     return redirectResponse
   }
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // getClaims() checks the sign-in token's signature here (the project signs with ES256), so no call
+  // to the Auth server per request. getUser() did one every time and timed out during a live quiz
+  // (504, 19 Dec 2026). An expired token is still refreshed. Deactivation is enforced by users.is_active.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims ? { id: claimsData.claims.sub } : null
 
   if (!user) {
     const loginUrl = new URL('/auth/login', request.url)

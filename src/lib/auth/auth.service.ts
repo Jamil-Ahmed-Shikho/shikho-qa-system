@@ -10,29 +10,31 @@ import type { AuthUser } from '@/types/database.types'
 // ── Get current authenticated user with full profile ─────────
 // Wrapped in React's cache(): within ONE request (a page render, its layout,
 // the services it calls, or a server action) every caller shares one
-// result. Uncached, each call cost two network round trips (Supabase Auth
-// getUser + the profile row) and one page made three or four of them.
+// result. Uncached, each call cost a network round trip (the
+// profile row) and one page made three or four of them.
 // Safe because nothing reads the user, changes it, and reads it again in
 // the same request (changeOwnPassword reads once). A new request always
 // starts fresh, so sign-in/out and deactivation take effect immediately.
 export const getAuthUser = cache(async function getAuthUser(): Promise<AuthUser | null> {
   const supabase = await getSupabaseServer()
 
-  const { data: { user }, error: authError } = await supabase.auth.getUser()
-  if (authError || !user) return null
+  // Token signature is checked locally (see middleware.ts) — no Auth server round trip.
+  const { data: claimsData, error: authError } = await supabase.auth.getClaims()
+  const claims = claimsData?.claims
+  if (authError || !claims) return null
 
   const { data: profile, error: profileError } = await supabase
     .from('users')
     .select('*')
-    .eq('auth_id', user.id)
+    .eq('auth_id', claims.sub)
     .eq('is_active', true)
     .single()
 
   if (profileError || !profile) return null
 
   return {
-    id: user.id,
-    email: user.email!,
+    id: claims.sub,
+    email: claims.email as string,
     profile,
     role: profile.role,
   }
