@@ -56,7 +56,7 @@ ${section('By Team Lead')}${summaryTable('Team Lead', 'Quiz turns attended', row
 ${r.top.length ? section('Leaderboard — top 10 for the period') + plainTable(['#', 'Agent', 'Team Lead', 'Score (missed quiz = 0)', 'Quizzes attended'], r.top.map((t, i) => [i + 1, t.name, t.tl_name, fmt(t.avg_all), `${t.attended} of ${t.slots}`])) : ''}
 ${r.most_missed.length ? section('Missed the most quizzes') + plainTable(['Agent', 'Team Lead', 'Channel', 'Missed'], r.most_missed.map((m) => [m.name, m.tl_name, m.channel, `${m.missed} of ${m.slots}`])) : ''}
 ${reportButton(url)}`
-  return emailShell(r.period.includes('month') ? 'Monthly Quiz Report' : 'Weekly Quiz Report', periodRangeLabel(r), 'indigo', body, 680)
+  return emailShell(r.period.includes('month') ? 'Monthly Quiz Report' : 'Weekly Quiz Report', periodRangeLabel(r), 'indigo', body, 680, false)
 }
 
 export function periodReportText(r: PeriodReport, url: string | null): string {

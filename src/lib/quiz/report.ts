@@ -80,7 +80,7 @@ ${r.leaders?.length ? section('Leaderboard — this sales week so far (top 10)')
 ${r.hardest.length ? section('Hardest questions') + plainTable(['Question', 'Answered correctly'], r.hardest.map((q) => [q.question_text, `${q.correct_pct}% of ${q.answered}`])) : ''}
 ${section(`Absent — ${r.totals.audience - r.totals.attempted} agents`)}${absentBlock}
 ${reportButton(url)}`
-  return emailShell('Daily Quiz Report', dayTitle(r.date), 'indigo', body, 680)
+  return emailShell('Daily Quiz Report', dayTitle(r.date), 'indigo', body, 680, false)
 }
 
 export function quizReportText(r: QuizReport, url: string | null): string {

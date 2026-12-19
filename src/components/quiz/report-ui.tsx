@@ -6,11 +6,7 @@ const head = { padding: '9px 12px', fontSize: '12px', fontWeight: 700, color: 'v
 
 export function ReportBanner({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '20px 22px', borderRadius: '16px', background: 'linear-gradient(120deg, #304090, #C02080)', color: '#fff', marginBottom: '16px' }}>
-      <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/shikho-logo.png" alt="Shikho" width={32} height={32} />
-      </div>
+    <div style={{ padding: '20px 22px', borderRadius: '16px', background: 'linear-gradient(120deg, #304090, #C02080)', color: '#fff', marginBottom: '16px' }}>
       <div>
         <h1 style={{ fontSize: '21px', fontWeight: 700, margin: 0, lineHeight: 1.3 }}>{title}</h1>
         <p style={{ fontSize: '13px', margin: '2px 0 0' }}>{subtitle}</p>
