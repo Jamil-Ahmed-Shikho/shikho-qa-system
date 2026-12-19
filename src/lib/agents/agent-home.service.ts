@@ -97,9 +97,10 @@ export interface CoachingSummary {
 export async function loadCoachingSummary(agentId: string, now: Date = new Date()): Promise<CoachingSummary | null> {
   try {
     const supabase = await getSupabaseServer()
+    // A session stays "next" until it ends (15 minutes), so today's does not vanish as it starts.
     const [nextRes, lastRes] = await Promise.all([
       supabase.from('briefings').select('scheduled_at, conductor:users!briefings_conducted_by_fkey(name)')
-        .eq('agent_id', agentId).eq('status', 'scheduled').gte('scheduled_at', now.toISOString()).order('scheduled_at').limit(1).maybeSingle(),
+        .eq('agent_id', agentId).eq('status', 'scheduled').gte('scheduled_at', new Date(now.getTime() - 15 * 60000).toISOString()).order('scheduled_at').limit(1).maybeSingle(),
       supabase.from('briefings').select('scheduled_at, attended, audit_id')
         .eq('agent_id', agentId).eq('status', 'completed').order('scheduled_at', { ascending: false }).limit(1).maybeSingle(),
     ])

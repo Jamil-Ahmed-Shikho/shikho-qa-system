@@ -133,6 +133,19 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
 
   const closesIn = liveQuiz ? Math.max(1, Math.ceil((new Date(liveQuiz.window_end).getTime() - new Date(nowIso).getTime()) / 60000)) : 0
 
+  // The top strip: an open quiz first (it is timed), then coaching booked for today, then the next quiz.
+  const dhakaDay = (d: string) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })
+  const todaySession = coaching?.next && dhakaDay(coaching.next.scheduledAt) === dhakaDay(nowIso) ? coaching.next : null
+  const openQuiz = liveQuiz && liveQuiz.state !== 'upcoming' ? liveQuiz : null
+  const nextQuiz = liveQuiz?.state === 'upcoming' ? liveQuiz : null
+  const coachingToday = todaySession && (
+    <div style={{ ...card, border: '1.5px solid var(--highlight)' }}>
+      <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--text-secondary)' }}>COACHING TODAY</div>
+      <div style={{ fontSize: '16px', fontWeight: 600 }}>{new Date(todaySession.scheduledAt).toLocaleTimeString('en-US', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' }).toLowerCase()} with {todaySession.withName ?? 'the QA team'}</div>
+      <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>15 minutes</div>
+    </div>
+  )
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div style={{ borderRadius: 'var(--radius-lg)', padding: '26px 24px', color: 'white', background: 'linear-gradient(135deg, var(--brand) 0%, #4A3A9E 55%, var(--accent) 130%)', display: 'flex', flexWrap: 'wrap', gap: '20px', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -156,30 +169,33 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
         <Banner href={`/my-audits/${openReviewRequest.auditId}`} tone="brand">Your Review Request is {openReviewRequest.status === 'with_team_lead' ? 'with your Team Lead' : 'with the Deputy Manager'} →</Banner>
       )}
 
-      {liveQuiz?.state === 'upcoming' ? (
-        <div style={{ ...card, border: '1.5px solid var(--brand)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <RefreshWhenOpen opensAt={liveQuiz.window_start} nowIso={nowIso} />
-          <div>
-            <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--brand)' }}>YOUR NEXT QUIZ</div>
-            <div style={{ fontSize: '16px', fontWeight: 600 }}>{liveQuiz.title}</div>
-            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>Opens {formatDhakaDateTime(liveQuiz.window_start)} · {liveQuiz.question_count} questions · {Math.round(liveQuiz.duration_seconds / 60)} minutes</div>
-          </div>
-          <Link href={`/my-quizzes/quiz/${liveQuiz.quiz_id}`} style={{ padding: '10px 24px', borderRadius: 'var(--radius-pill)', background: 'var(--brand)', color: 'white', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
-            View quiz
-          </Link>
-        </div>
-      ) : liveQuiz ? (
+      {openQuiz && (
         <div style={{ ...card, border: '1.5px solid var(--accent)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--accent)' }}>DO THIS NOW</div>
-            <div style={{ fontSize: '16px', fontWeight: 600 }}>{liveQuiz.title}</div>
-            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>{liveQuiz.question_count} questions · {Math.round(liveQuiz.duration_seconds / 60)} minutes · closes in {closesIn} minute{closesIn === 1 ? '' : 's'}</div>
+            <div style={{ fontSize: '16px', fontWeight: 600 }}>{openQuiz.title}</div>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>{openQuiz.question_count} questions · {Math.round(openQuiz.duration_seconds / 60)} minutes · closes in {closesIn} minute{closesIn === 1 ? '' : 's'}</div>
           </div>
-          <Link href={`/my-quizzes/quiz/${liveQuiz.quiz_id}`} style={{ padding: '10px 24px', borderRadius: 'var(--radius-pill)', background: 'var(--accent)', color: 'white', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
-            {liveQuiz.state === 'in_progress' ? 'Continue the quiz' : 'Take the quiz'}
+          <Link href={`/my-quizzes/quiz/${openQuiz.quiz_id}`} style={{ padding: '10px 24px', borderRadius: 'var(--radius-pill)', background: 'var(--accent)', color: 'white', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
+            {openQuiz.state === 'in_progress' ? 'Continue the quiz' : 'Take the quiz'}
           </Link>
         </div>
-      ) : (
+      )}
+      {coachingToday}
+      {nextQuiz && (
+        <div style={{ ...card, border: '1.5px solid var(--brand)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <RefreshWhenOpen opensAt={nextQuiz.window_start} nowIso={nowIso} />
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: 'var(--brand)' }}>YOUR NEXT QUIZ</div>
+            <div style={{ fontSize: '16px', fontWeight: 600 }}>{nextQuiz.title}</div>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>Opens {formatDhakaDateTime(nextQuiz.window_start)} · {nextQuiz.question_count} questions · {Math.round(nextQuiz.duration_seconds / 60)} minutes</div>
+          </div>
+          <Link href={`/my-quizzes/quiz/${nextQuiz.quiz_id}`} style={{ padding: '10px 24px', borderRadius: 'var(--radius-pill)', background: 'var(--brand)', color: 'white', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>
+            View quiz
+          </Link>
+        </div>
+      )}
+      {!openQuiz && !nextQuiz && !todaySession && coaching !== null && (
         <div style={{ ...card, display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--status-green)', background: 'var(--status-green-light)', border: 'none', fontSize: '14px', fontWeight: 600 }}>
           <span aria-hidden>✓</span> You&apos;re all caught up
         </div>
