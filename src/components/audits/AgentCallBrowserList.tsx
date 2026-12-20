@@ -15,7 +15,7 @@ const btn: React.CSSProperties = { padding: '7px 14px', fontSize: '13px', fontWe
  * every row here is a DIFFERENT lead but the SAME, already-known agent — so there is no "select the agent"
  * step; Start Audit always sends this agent's id as the fallback (the CRM match still decides authoritatively).
  */
-export function AgentCallBrowserList({ rows, agentId, agentName }: { rows: AgentCallRow[]; agentId: string; agentName: string }) {
+export function AgentCallBrowserList({ rows, agentId, agentName, canAddToLibrary }: { rows: AgentCallRow[]; agentId: string; agentName: string; canAddToLibrary: boolean }) {
   if (rows.length === 0) {
     return <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No calls match these filters.</p>
   }
@@ -33,14 +33,14 @@ export function AgentCallBrowserList({ rows, agentId, agentName }: { rows: Agent
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => <Row key={r.call.id} row={r} agentId={agentId} agentName={agentName} />)}
+          {rows.map((r) => <Row key={r.call.id} row={r} agentId={agentId} agentName={agentName} canAddToLibrary={canAddToLibrary} />)}
         </tbody>
       </table>
     </div>
   )
 }
 
-function Row({ row, agentId, agentName }: { row: AgentCallRow; agentId: string; agentName: string }) {
+function Row({ row, agentId, agentName, canAddToLibrary }: { row: AgentCallRow; agentId: string; agentName: string; canAddToLibrary: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [starting, setStarting] = useState(false)
@@ -96,6 +96,11 @@ function Row({ row, agentId, agentName }: { row: AgentCallRow; agentId: string; 
       <td style={td}>{duration}</td>
       <td style={td}><CallStatusPill status={call.call_status} /></td>
       <td style={{ ...td, textAlign: 'right' }}>
+        {canAddToLibrary && call.recording_url && (
+          <a href={`/library/add?lead=${call.lead_id}&call=${call.id}`} style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', marginRight: '10px', whiteSpace: 'nowrap' }}>
+            Add to library
+          </a>
+        )}
         {statusKey === 'available' && (
           <span style={{ display: 'inline-flex', gap: '6px' }}>
             <button onClick={() => handleStart('audit')} disabled={starting || pending} aria-busy={starting || pending}

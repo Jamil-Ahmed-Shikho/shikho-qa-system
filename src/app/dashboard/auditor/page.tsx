@@ -26,6 +26,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
       <QueueSection view={view} base="/dashboard/auditor" team={sp.team} vintage={sp.vintage} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '24px' }}>
+        <NavCard href="/library" title="Call Library" description="Good parts of recent calls, and which parameters need more clips." />
         {showQuizzes && <NavCard href="/quizzes" title="Daily Quizzes" description="Question bank, quiz schedule and who takes them." />}
         <NavCard
           href="/calibration"

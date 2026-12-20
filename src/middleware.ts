@@ -56,6 +56,9 @@ const ROLE_ROUTES: Record<string, string[]> = {
   '/quizzes': ['super_admin', 'qa_manager', 'qa_auditor'],
   // Quiz leaderboard (schema_142): everyone signed in may look — it is a company-wide board by design.
   '/leaderboard': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent'],
+  // Call Library (schema_154): everyone signed in listens; adding and the coverage view are
+  // limited to coaches and admins by the pages and actions themselves.
+  '/library': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent'],
 }
 
 export async function middleware(request: NextRequest, event: NextFetchEvent) {

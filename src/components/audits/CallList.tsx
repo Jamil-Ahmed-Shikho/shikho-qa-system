@@ -246,6 +246,14 @@ function CallRowDetail({
               Calibrate
             </a>
           )}
+          {canCalibrate && call.recording_url && (
+            <a
+              href={`/library/add?lead=${encodeURIComponent(leadId)}&call=${encodeURIComponent(String(call.id))}`}
+              style={{ padding: '8px 12px', fontSize: '13px', color: 'var(--brand)', textDecoration: 'none' }}
+            >
+              Add to library
+            </a>
+          )}
           {statusKey === 'available' && (
             <>
               <button

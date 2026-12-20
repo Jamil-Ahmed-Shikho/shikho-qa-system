@@ -44,6 +44,11 @@ export default async function TeamDashboardPage({ searchParams }: { searchParams
         description="Look up a lead's call history and start an audit."
       />
       <NavCard
+        href="/library"
+        title="Call Library"
+        description="Good parts of recent calls your team can learn from."
+      />
+      <NavCard
         href="/reports/campaigns"
         title="Special Check Report"
         description="How your team answered a Special Check, over submitted audits."

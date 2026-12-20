@@ -23,6 +23,7 @@ const card: React.CSSProperties = { background: 'var(--paper)', border: '1px sol
 
 /** Extra frontline-home data, each part null when it could not be loaded. */
 export interface AgentHomeExtras {
+  showLibrary: boolean
   quiz: AgentQuizSummary | null
   monthRevenueUsd: number | null
   coaching: CoachingSummary | null
@@ -199,6 +200,16 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
         <div style={{ ...card, display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--status-green)', background: 'var(--status-green-light)', border: 'none', fontSize: '14px', fontWeight: 600 }}>
           <span aria-hidden>✓</span> You&apos;re all caught up
         </div>
+      )}
+
+      {extras.showLibrary && (
+      <Link href="/library" style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', textDecoration: 'none', color: 'inherit' }}>
+        <span>
+          <span style={{ display: 'block', fontSize: '15px', fontWeight: 600 }}>Call Library</span>
+          <span style={{ display: 'block', fontSize: '12.5px', color: 'var(--text-muted)' }}>Listen to good parts of recent calls</span>
+        </span>
+        <span style={{ color: 'var(--brand)', fontWeight: 600, fontSize: '13px', whiteSpace: 'nowrap' }}>Open →</span>
+      </Link>
       )}
 
       <Group title="Your quality score">

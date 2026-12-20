@@ -190,6 +190,8 @@ export interface CrmLeadSummary {
   stage: string | null
   /** Distribution list — the lead's latest (`last_dist_name`); often empty. */
   distributionList: string | null
+  /** The lead's class code, e.g. "C9" (`cf_class`). */
+  classCode: string | null
 }
 
 /**
@@ -210,7 +212,7 @@ export async function getLeadSummary(leadId: string | number, actorId: string | 
   const lead = (r.data && typeof r.data === 'object' ? r.data : r) as Record<string, unknown>
   const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
   const stage = lead.lead_stage && typeof lead.lead_stage === 'object' ? text((lead.lead_stage as Record<string, unknown>).name) : text(lead.lead_stage)
-  return { stage, distributionList: text(lead.last_dist_name) }
+  return { stage, distributionList: text(lead.last_dist_name), classCode: text(lead.cf_class) }
 }
 
 export interface CrmUser {

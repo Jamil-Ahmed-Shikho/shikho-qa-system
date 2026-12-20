@@ -311,6 +311,13 @@ export default async function AuditDetailPage({ params }: { params: Promise<{ id
           // Streamed through our own proxy, never downloaded or stored (§10)
           <RecordingPlayer src={`/api/audits/${audit.id}/recording`} />
         )}
+        {recording && audit.crm_call_id && audit.crm_lead_id && !!user && ['super_admin', 'qa_manager', 'qa_auditor'].includes(user.role) && (
+          <p style={{ margin: '10px 0 0', fontSize: '13px' }}>
+            <a href={`/library/add?lead=${audit.crm_lead_id}&call=${audit.crm_call_id}`} target="_blank" rel="noreferrer" style={{ color: 'var(--brand)', fontWeight: 600, textDecoration: 'none' }}>
+              Add part of this call to the Call Library ↗
+            </a>
+          </p>
+        )}
       </div>
 
       {capa && (

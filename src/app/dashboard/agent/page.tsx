@@ -9,6 +9,8 @@ import { loadCallQualityLeaderboard } from '@/lib/quiz/call-quality'
 import { loadLeaderboard, loadMyQuizzes } from '@/lib/quiz/quiz.service'
 import type { TopRow } from '@/components/dashboard/home/Top5'
 import type { MyQuiz } from '@/lib/quiz/types'
+import { loadClips } from '@/lib/library/service'
+import { AGENT_CARD_MIN_CLIPS } from '@/lib/library/rules'
 
 export default async function AgentDashboardPage() {
   const user = await getAuthUser()
@@ -35,7 +37,8 @@ export default async function AgentDashboardPage() {
     safe<TopRow[]>(loadCallQualityLeaderboard('last_week', team).then((rows) => rows.map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
   ])
 
-  const extras: AgentHomeExtras = { quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard, nowIso: now.toISOString() }
+  const showLibrary = (await safe(loadClips(), [])).length >= AGENT_CARD_MIN_CLIPS
+  const extras: AgentHomeExtras = { showLibrary, quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard, nowIso: now.toISOString() }
 
   return (
     <div>

@@ -67,7 +67,7 @@ export default async function AgentCallBrowserPage({
       {agent.crmAgentId === null ? (
         <NotMatchedState agentId={agent.id} />
       ) : (
-        <AgentCalls agent={agent} filters={filters} beforeId={beforeId} viewerId={viewer.profile.id} qs={qs} />
+        <AgentCalls agent={agent} filters={filters} beforeId={beforeId} viewerId={viewer.profile.id} canAddToLibrary={viewer.role !== 'team_lead'} qs={qs} />
       )}
     </div>
   )
@@ -98,12 +98,14 @@ async function AgentCalls({
   filters,
   beforeId,
   viewerId,
+  canAddToLibrary,
   qs,
 }: {
   agent: Awaited<ReturnType<typeof loadBrowsableAgent>> & object
   filters: ReturnType<typeof parseFilters>
   beforeId: number | null
   viewerId: string
+  canAddToLibrary: boolean
   qs: (o: Record<string, string | null>) => string
 }) {
   let page
@@ -163,7 +165,7 @@ async function AgentCalls({
         Call status and lead stage lists come from the CRM and may not show every value it can send. Distribution list has no fixed list in the CRM — type the exact name.
       </p>
 
-      <AgentCallBrowserList rows={page.rows} agentId={agent.id} agentName={agent.name} />
+      <AgentCallBrowserList rows={page.rows} agentId={agent.id} agentName={agent.name} canAddToLibrary={canAddToLibrary} />
 
       {page.nextCursor && (
         <div style={{ marginTop: '14px' }}>
