@@ -46,6 +46,11 @@ export const LIBRARY_CSS = `
 .lib-people { max-height: 220px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 10px; margin-top: 10px; }
 .lib-people label { display: flex; gap: 8px; align-items: center; min-height: 32px; font-size: 13.5px; cursor: pointer; }
 .lib-people small { color: var(--text-muted); }
+.lib-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.lib-table-wrap { overflow-x: auto; }
+.lib-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.lib-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 0 10px 8px 0; }
+.lib-table td { padding: 8px 10px 8px 0; border-top: 1px solid var(--border); vertical-align: top; }
 @media (max-width: 640px) {
   .lib-card { padding: 14px; }
   .lib-filters { grid-template-columns: 1fr; }

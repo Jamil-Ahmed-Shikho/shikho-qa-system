@@ -4,7 +4,7 @@ import { BackLink } from '@/components/common/BackLink'
 import { ClipList } from '@/components/library/ClipList'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { loadClips, loadRecipients, loadWeakParameters } from '@/lib/library/service'
-import { COACH_ROLES, RECOMMENDER_ROLES } from '@/lib/library/rules'
+import { COACH_ROLES, RECOMMENDER_ROLES, REPORT_ROLES } from '@/lib/library/rules'
 
 export default async function CallLibraryPage() {
   const user = await getAuthUser()
@@ -24,10 +24,11 @@ export default async function CallLibraryPage() {
       <BackLink href="/dashboard" label="Dashboard" />
       <div className="lib-head">
         <h1>Call Library</h1>
-        {coach && (
+        {REPORT_ROLES.includes(user.role) && (
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <Link href="/library/suggestions" className="lib-btn lib-btn-primary"><i className="ti ti-sparkles" aria-hidden /> Suggested calls</Link>
-            <Link href="/library/coverage" className="lib-btn"><i className="ti ti-chart-bar" aria-hidden /> Clips per parameter</Link>
+            {coach && <Link href="/library/suggestions" className="lib-btn lib-btn-primary"><i className="ti ti-sparkles" aria-hidden /> Suggested calls</Link>}
+            {coach && <Link href="/library/coverage" className="lib-btn"><i className="ti ti-chart-bar" aria-hidden /> Clips per parameter</Link>}
+            <Link href="/library/reports" className="lib-btn"><i className="ti ti-report-analytics" aria-hidden /> Reports</Link>
           </div>
         )}
       </div>
