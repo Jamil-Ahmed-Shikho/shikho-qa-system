@@ -70,6 +70,13 @@ export async function loadQuiz(id: string): Promise<{ quiz: QuizDef; questionIds
   return { quiz: data as QuizDef, questionIds: (pool ?? []).map((p) => p.question_id as string), audience: typeof count === 'number' ? count : 0 }
 }
 
+/** How many agents have started this quiz; null when it can't be read (never shown as zero). */
+export async function loadAttemptCount(id: string): Promise<number | null> {
+  const supabase = await getSupabaseServer()
+  const { count, error } = await supabase.from('quiz_attempts').select('id', { count: 'exact', head: true }).eq('quiz_id', id)
+  return error ? null : count
+}
+
 export async function loadAgentEmails(ids: string[]): Promise<string[]> {
   if (ids.length === 0) return []
   const supabase = await getSupabaseServer()

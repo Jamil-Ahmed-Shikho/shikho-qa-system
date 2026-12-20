@@ -221,6 +221,25 @@ export async function publishQuizAction(id: string): Promise<{ ok: true; audienc
   return { ok: true, audience: data.audience, pool: data.pool }
 }
 
+/** Move a published quiz's closing time later (schema_153). Minutes count from the later of now and the current closing time. */
+export async function extendQuizAction(id: string, to: { minutes: number } | { until: string }, reason: string): Promise<{ ok: true } | Fail> {
+  const g = await requireManager()
+  if ('ok' in g) return g
+  let end: string | null
+  if ('minutes' in to) {
+    const { data, error } = await g.supabase.from('quizzes').select('window_end').eq('id', id).single()
+    if (error) return { ok: false, error: friendly(error) }
+    end = new Date(Math.max(Date.now(), new Date(data.window_end).getTime()) + to.minutes * 60_000).toISOString()
+  } else {
+    end = dhakaLocalToIso(to.until)
+  }
+  if (!end) return { ok: false, error: 'Pick a valid closing time.' }
+  const { error } = await g.supabase.rpc('extend_quiz_window', { p_quiz_id: id, p_new_end: end, p_reason: reason })
+  if (error) return { ok: false, error: friendly(error) }
+  revalidatePath('/quizzes')
+  return { ok: true }
+}
+
 export async function unpublishQuizAction(id: string): Promise<{ ok: true } | Fail> {
   const g = await requireManager()
   if ('ok' in g) return g

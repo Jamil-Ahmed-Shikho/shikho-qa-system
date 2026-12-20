@@ -1158,6 +1158,8 @@ Sending audit results *back* to the CRM (as events tied to a lead) stays scoped 
 
 ---
 
+**Extend a quiz for late agents (schema_153, 2026-12-20).** `extend_quiz_window(quiz, new_end, reason)` (quiz managers; published, started within 7 days, at most +24h, reason required, logged as `quiz.extended`); button on the quiz page. One attempt per agent is unchanged and the answer review locks again while reopened. Day report/leaderboard figures move when late agents attend.
+
 **Database backup (2026-12-19).** Supabase Free has no backups, so Windows Task Scheduler ("Shikho QA database backup", Sunday + Thursday 12:00, on Jamil's PC, runs when signed in) runs `scripts/backup-db.mjs` into `%USERPROFILE%\shikho-backup\backups` (PostgreSQL 17 tools in `..\tools`). `scripts/test-backup-restore.mjs` restores the newest copy into a temporary local server and compares row counts (passed 110/110). Twice a week, not daily, because each run uses ~150 MB of the free 5 GB egress. Quiz PDFs (storage) and secrets are not included.
 
 ## 12. Phase 1 Build Plan (for Claude Code)
