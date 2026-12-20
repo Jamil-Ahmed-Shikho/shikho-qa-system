@@ -2,13 +2,24 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { logListen, removeClip } from '@/lib/library/actions'
+import { logListen, removeClip, toggleUseful } from '@/lib/library/actions'
+import { RecommendPanel } from './RecommendPanel'
 import { clock, daysLeft } from '@/lib/library/rules'
-import type { LibraryClip } from '@/lib/library/service'
+import type { LibraryClip, Recipient } from '@/lib/library/service'
 
 const PAGE = 30
 
-export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip[]; myTeam: string | null; viewerId: string; role: string }) {
+interface Props {
+  clips: LibraryClip[]
+  myTeam: string | null
+  viewerId: string
+  role: string
+  weak: string[] // the counselor's weakest parameters (empty for staff)
+  recipients: Recipient[] // who this viewer may recommend to (empty if nobody)
+}
+
+export function ClipList({ clips, myTeam, viewerId, role, weak, recipients }: Props) {
+  const [sort, setSort] = useState<'new' | 'useful'>('new')
   const channels = useMemo(() => [...new Set(clips.map((c) => c.team_name))].sort(), [clips])
   const [search, setSearch] = useState('')
   const [channel, setChannel] = useState(myTeam && channels.includes(myTeam) ? myTeam : '')
@@ -26,6 +37,21 @@ export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip
     (!parameter || c.parameters.includes(parameter)) &&
     (!klass || c.class_label === klass) &&
     (!course || c.course_label === course))
+  const ordered = sort === 'useful' ? [...filtered].sort((a, b) => b.useful_count - a.useful_count) : filtered
+
+  // The two "for you" shelves: unheard picks from a coach, then unheard clips on weak parameters (own channel first).
+  const fromCoach = role === 'agent' ? clips.filter((c) => c.recommended_by.length > 0 && !c.listened) : []
+  const forWeak = role === 'agent'
+    ? clips
+      .filter((c) => !c.listened && c.agent_id !== viewerId && !fromCoach.includes(c) && c.parameters.some((p) => weak.includes(p)))
+      .sort((a, b) => Number(b.team_name === myTeam) - Number(a.team_name === myTeam) || b.useful_count - a.useful_count)
+      .slice(0, 3)
+    : []
+
+  const card = (c: LibraryClip, shelf: string) => (
+    <Clip key={`${shelf}:${c.id}`} clip={c} playing={open === `${shelf}:${c.id}`} onPlay={() => setOpen(`${shelf}:${c.id}`)} recipients={recipients}
+      canRemove={role === 'super_admin' || role === 'qa_manager' || (role === 'qa_auditor' && c.added_by === viewerId)} />
+  )
 
   const filter = (label: string, value: string, set: (v: string) => void, all: string, values: string[]) => (
     <select aria-label={label} value={value} onChange={(e) => { set(e.target.value); setShown(PAGE) }} className="lib-input">
@@ -36,6 +62,21 @@ export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip
 
   return (
     <div>
+      {fromCoach.length > 0 && (
+        <section>
+          <h2 className="lib-shelf"><i className="ti ti-user-star" aria-hidden /> From your coach</h2>
+          {fromCoach.map((c) => card(c, 'coach'))}
+        </section>
+      )}
+      {forWeak.length > 0 && (
+        <section>
+          <h2 className="lib-shelf"><i className="ti ti-target-arrow" aria-hidden /> For your weak areas</h2>
+          <p className="lib-sub" style={{ margin: '0 0 10px' }}>Picked from your audits: {weak.join(', ')}.</p>
+          {forWeak.map((c) => card(c, 'weak'))}
+        </section>
+      )}
+      {(fromCoach.length > 0 || forWeak.length > 0) && <h2 className="lib-shelf">All clips</h2>}
+
       <div className="lib-card">
         <div className="lib-search">
           <i className="ti ti-search" aria-hidden />
@@ -57,7 +98,13 @@ export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip
         </div>
       </div>
 
-      <p className="lib-sub" style={{ margin: '0 0 10px' }}>{filtered.length} clip{filtered.length === 1 ? '' : 's'}</p>
+      <div className="lib-head" style={{ marginBottom: '10px' }}>
+        <span className="lib-sub" style={{ margin: 0 }}>{filtered.length} clip{filtered.length === 1 ? '' : 's'}</span>
+        <div className="lib-chips" role="group" aria-label="Order" style={{ margin: 0 }}>
+          <button type="button" className="lib-chip" aria-pressed={sort === 'new'} onClick={() => setSort('new')}>Newest</button>
+          <button type="button" className="lib-chip" aria-pressed={sort === 'useful'} onClick={() => setSort('useful')}>Most useful</button>
+        </div>
+      </div>
       {filtered.length === 0 && (
         <div className="lib-card lib-empty">
           <i className="ti ti-headphones" aria-hidden />
@@ -65,10 +112,7 @@ export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip
         </div>
       )}
 
-      {filtered.slice(0, shown).map((c) => (
-        <Clip key={c.id} clip={c} playing={open === c.id} onPlay={() => setOpen(c.id)}
-          canRemove={role === 'super_admin' || role === 'qa_manager' || (role === 'qa_auditor' && c.added_by === viewerId)} />
-      ))}
+      {ordered.slice(0, shown).map((c) => card(c, 'all'))}
       {filtered.length > shown && (
         <button type="button" onClick={() => setShown(shown + PAGE)} className="lib-btn">Show more</button>
       )}
@@ -76,7 +120,15 @@ export function ClipList({ clips, myTeam, viewerId, role }: { clips: LibraryClip
   )
 }
 
-function Clip({ clip, playing, onPlay, canRemove }: { clip: LibraryClip; playing: boolean; onPlay: () => void; canRemove: boolean }) {
+function Clip({ clip, playing, onPlay, canRemove, recipients }: { clip: LibraryClip; playing: boolean; onPlay: () => void; canRemove: boolean; recipients: Recipient[] }) {
+  const [useful, setUseful] = useState(clip.mine_useful)
+  const [recommending, setRecommending] = useState(false)
+  const usefulCount = clip.useful_count - (clip.mine_useful ? 1 : 0) + (useful ? 1 : 0)
+  async function tapUseful() {
+    setUseful(!useful)
+    const res = await toggleUseful(clip.id)
+    setUseful(res.ok ? res.useful : useful)
+  }
   const router = useRouter()
   const [listened, setListened] = useState(clip.listened)
   const [problem, setProblem] = useState<string | null>(null)
@@ -127,6 +179,11 @@ function Clip({ clip, playing, onPlay, canRemove }: { clip: LibraryClip; playing
         {clip.parameters.map((p) => <span key={p} className="lib-tag">{p}</span>)}
         {[clip.class_label, clip.course_label].filter(Boolean).map((v) => <span key={v} className="lib-tag lib-tag-soft">{v}</span>)}
       </div>
+      {clip.recommended_by.length > 0 && (
+        <p style={{ margin: '10px 0 0', fontSize: '12.5px', fontWeight: 600, color: 'var(--accent)' }}>
+          <i className="ti ti-user-star" aria-hidden /> Recommended to you by {[...new Set(clip.recommended_by)].join(', ')}
+        </p>
+      )}
       <p className="lib-note">{clip.note}</p>
       {playing ? (
         <audio
@@ -139,6 +196,17 @@ function Clip({ clip, playing, onPlay, canRemove }: { clip: LibraryClip; playing
       ) : (
         <button type="button" onClick={onPlay} className="lib-btn lib-btn-primary"><i className="ti ti-player-play-filled" aria-hidden /> Listen</button>
       )}
+      <div className="lib-actions">
+        <button type="button" className="lib-chip" aria-pressed={useful} onClick={tapUseful}>
+          <i className={useful ? 'ti ti-thumb-up-filled' : 'ti ti-thumb-up'} aria-hidden /> Useful{usefulCount > 0 ? ` · ${usefulCount}` : ''}
+        </button>
+        {recipients.length > 0 && (
+          <button type="button" className="lib-chip" aria-expanded={recommending} onClick={() => setRecommending(!recommending)}>
+            <i className="ti ti-send" aria-hidden /> Recommend
+          </button>
+        )}
+      </div>
+      {recommending && <RecommendPanel clipId={clip.id} recipients={recipients} onClose={() => setRecommending(false)} />}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>
         <span>Picked by {clip.added_by_name}</span>
         {canRemove && <button type="button" onClick={remove} style={{ border: 'none', background: 'none', color: 'var(--alert)', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', minHeight: '32px' }}><i className="ti ti-trash" aria-hidden /> Remove</button>}

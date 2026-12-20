@@ -39,6 +39,13 @@ export const LIBRARY_CSS = `
 .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 150px; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border); font-size: 13.5px; }
 .lib-empty { text-align: center; padding: 36px 20px; color: var(--text-muted); font-size: 14px; }
 .lib-empty i { display: block; font-size: 34px; color: var(--brand); margin-bottom: 8px; }
+.lib-shelf { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 17px; font-weight: 600; margin: 18px 0 10px; }
+.lib-shelf i { color: var(--accent); }
+.lib-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.lib-panel { margin-top: 10px; padding: 12px; background: var(--surface-0); border-radius: var(--radius-md); border: 1px solid var(--border); }
+.lib-people { max-height: 220px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 10px; margin-top: 10px; }
+.lib-people label { display: flex; gap: 8px; align-items: center; min-height: 32px; font-size: 13.5px; cursor: pointer; }
+.lib-people small { color: var(--text-muted); }
 @media (max-width: 640px) {
   .lib-card { padding: 14px; }
   .lib-filters { grid-template-columns: 1fr; }

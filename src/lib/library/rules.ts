@@ -9,6 +9,12 @@ export const MONTHLY_CLIP_TARGET = 15
 export const NOTE_MAX = 300
 /** Counselors' home shows the library only once coaches have filled it this far. */
 export const AGENT_CARD_MIN_CLIPS = 10
+/** Who can recommend a clip: coaches and admins to anyone, a Team Lead to their own team. */
+export const RECOMMENDER_ROLES = ['super_admin', 'qa_manager', 'qa_auditor', 'team_lead']
+/** A call is suggested to coaches when its audit scored at least this and it ran long enough to hold a good part. */
+export const SUGGEST_MIN_SCORE = 95
+export const SUGGEST_MIN_SECONDS = 180
+export const SUGGEST_DAYS = 10
 export const LIBRARY_CHANNELS = ['Telesales', 'Retention', 'TS3P', 'CX Inbound', 'Engagement']
 export const COACH_ROLES = ['super_admin', 'qa_manager', 'qa_auditor']
 

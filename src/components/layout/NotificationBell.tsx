@@ -37,6 +37,7 @@ const TYPE_ICON: Record<string, string> = {
   audit_red_fatal: 'ti-alert-triangle',
   calibration_scheduled: 'ti-users',
   review_request_landed: 'ti-arrow-back-up',
+  library_recommended: 'ti-headphones',
   coaching_reminder: 'ti-bulb',
 }
 

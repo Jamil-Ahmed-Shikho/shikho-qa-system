@@ -37,8 +37,10 @@ export default async function AgentDashboardPage() {
     safe<TopRow[]>(loadCallQualityLeaderboard('last_week', team).then((rows) => rows.map((r) => ({ id: r.agent_id, rank: r.rank, name: r.agent_name, value: `${r.avg_percent}%`, isMe: r.is_me }))), []),
   ])
 
-  const showLibrary = (await safe(loadClips(), [])).length >= AGENT_CARD_MIN_CLIPS
-  const extras: AgentHomeExtras = { showLibrary, quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard, nowIso: now.toISOString() }
+  const clips = await safe(loadClips(), [])
+  const coachPicks = clips.filter((c) => c.recommended_by.length > 0 && !c.listened).length
+  const showLibrary = coachPicks > 0 || clips.length >= AGENT_CARD_MIN_CLIPS
+  const extras: AgentHomeExtras = { showLibrary, coachPicks, quiz, monthRevenueUsd, coaching, liveQuiz, quizBoard, qualityBoard, nowIso: now.toISOString() }
 
   return (
     <div>

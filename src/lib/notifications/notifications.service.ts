@@ -18,7 +18,7 @@
 import { getSupabaseAdmin, getSupabaseServer } from '@/lib/supabase/server'
 import { getAuthUser } from '@/lib/auth/auth.service'
 
-export type NotificationType = 'audit_submitted' | 'audit_red_fatal' | 'calibration_scheduled' | 'review_request_landed'
+export type NotificationType = 'audit_submitted' | 'audit_red_fatal' | 'calibration_scheduled' | 'review_request_landed' | 'library_recommended'
 
 export interface NewNotification {
   recipientId: string

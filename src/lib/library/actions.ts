@@ -2,8 +2,9 @@
 import { revalidatePath } from 'next/cache'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { getSupabaseAdmin, getSupabaseServer } from '@/lib/supabase/server'
-import { loadChannelParameters, loadCourseOptions, loadSourceCall, leadClass } from './service'
-import { CLIP_MAX_SECONDS, CLIP_MIN_SECONDS, COACH_ROLES, LIBRARY_CHANNELS, NOTE_MAX } from './rules'
+import { loadChannelParameters, loadCourseOptions, loadSourceCall, leadClass, loadRecipients } from './service'
+import { createNotifications } from '@/lib/notifications/notifications.service'
+import { CLIP_MAX_SECONDS, CLIP_MIN_SECONDS, COACH_ROLES, LIBRARY_CHANNELS, NOTE_MAX, RECOMMENDER_ROLES } from './rules'
 
 type Result = { ok: true } | { ok: false; error: string }
 
@@ -114,4 +115,46 @@ export async function logListen(clipId: string, secondsHeard: number): Promise<{
   const { data, error } = await supabase.rpc('library_log_listen', { p_clip_id: clipId, p_seconds: Math.floor(secondsHeard) })
   if (error) console.error(error.message)
   return { listened: data === true }
+}
+
+export async function recommendClip(clipId: string, agentIds: string[]): Promise<{ ok: true; sent: number } | { ok: false; error: string }> {
+  const user = await getAuthUser()
+  if (!user || !RECOMMENDER_ROLES.includes(user.role)) return { ok: false, error: 'Not allowed.' }
+  if (!agentIds?.length) return { ok: false, error: 'Choose at least one counselor.' }
+  try {
+    const db = getSupabaseAdmin()
+    const { data: clip } = await db.from('library_clips').select('id').eq('id', clipId).is('removed_at', null).is('missing_since', null).maybeSingle()
+    if (!clip) return { ok: false, error: 'That clip is no longer in the library.' }
+    // Re-read who this person may send to; the browser's list is not trusted.
+    const allowed = new Set((await loadRecipients({ id: user.profile.id, role: user.role })).map((r) => r.id))
+    const ids = [...new Set(agentIds)]
+    if (ids.some((id) => !allowed.has(id))) return { ok: false, error: 'You can only recommend to counselors on your list — reload the page.' }
+
+    const { data: added, error } = await db
+      .from('library_recommendations')
+      .upsert(ids.map((id) => ({ clip_id: clipId, agent_id: id, recommended_by: user.profile.id })), { onConflict: 'clip_id,agent_id,recommended_by', ignoreDuplicates: true })
+      .select('agent_id')
+    if (error) throw new Error(error.message)
+    await createNotifications((added ?? []).map((r) => ({
+      recipientId: r.agent_id,
+      type: 'library_recommended' as const,
+      title: 'A call to listen to',
+      body: `${user.profile.name} recommended a clip for you in the Call Library.`,
+      link: '/library',
+      relatedTable: 'library_clips',
+      relatedId: clipId,
+    })))
+    revalidatePath('/library')
+    return { ok: true, sent: added?.length ?? 0 }
+  } catch (err) {
+    console.error(err)
+    return { ok: false, error: 'Could not send the recommendation — please try again.' }
+  }
+}
+
+export async function toggleUseful(clipId: string): Promise<{ ok: boolean; useful: boolean }> {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.rpc('library_toggle_useful', { p_clip_id: clipId })
+  if (error) console.error(error.message)
+  return { ok: !error, useful: data === true }
 }

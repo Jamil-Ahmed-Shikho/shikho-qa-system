@@ -6,7 +6,7 @@ import { crmTimestamp } from '@/lib/crm/time.mjs'
 import { pickNewestMappings, type MappingRow } from '@/lib/audits/rubric-mapping'
 import { isRecordingFilename } from '@/lib/crm/recording'
 import { inspectRecording } from './audio'
-import { classFromCode, daysLeft, isAudibleParameter, mergeCourses, type CourseOption, LIBRARY_CHANNELS } from './rules'
+import { classFromCode, daysLeft, isAudibleParameter, mergeCourses, type CourseOption, LIBRARY_CHANNELS, SUGGEST_DAYS, SUGGEST_MIN_SCORE, SUGGEST_MIN_SECONDS } from './rules'
 
 export interface LibraryClip {
   id: string
@@ -25,6 +25,100 @@ export interface LibraryClip {
   parameters: string[]
   listened: boolean
   mine_heard: number
+  useful_count: number
+  mine_useful: boolean
+  /** Names of those who recommended this clip to the signed-in counselor. */
+  recommended_by: string[]
+}
+
+export interface Recipient { id: string; name: string; team: string; leader: string }
+
+/** Counselors who can be sent a clip: active, with a login. A Team Lead gets only their own team. */
+export async function loadRecipients(viewer: { id: string; role: string }): Promise<Recipient[]> {
+  const db = getSupabaseAdmin()
+  const all: { id: string; name: string; team_name: string | null; team_leader_id: string | null }[] = []
+  for (let from = 0; ; from += 1000) {
+    let q = db.from('users').select('id, name, team_name, team_leader_id')
+      .eq('role', 'agent').eq('is_active', true).eq('account_status', 'active')
+      .in('team_name', LIBRARY_CHANNELS)
+    if (viewer.role === 'team_lead') q = q.eq('team_leader_id', viewer.id)
+    const { data, error } = await q.order('name').order('id').range(from, from + 999)
+    if (error) throw new Error(error.message)
+    all.push(...(data ?? []))
+    if (!data || data.length < 1000) break
+  }
+  const leaderIds = [...new Set(all.map((a) => a.team_leader_id).filter((v): v is string => !!v))]
+  const { data: leaders } = await db.from('users').select('id, name').in('id', leaderIds)
+  const names = new Map((leaders ?? []).map((l) => [l.id, l.name]))
+  return all.map((a) => ({ id: a.id, name: a.name, team: a.team_name ?? '', leader: names.get(a.team_leader_id ?? '') ?? 'No Team Lead' }))
+}
+
+/** The parameters this counselor failed most in the last 60 days (only ones that can be heard). */
+export async function loadWeakParameters(agentId: string): Promise<string[]> {
+  const supabase = await getSupabaseServer()
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString()
+  const { data, error } = await supabase
+    .from('audits')
+    .select('audit_parameter_results(passed, rubric_parameters(name))')
+    .eq('agent_id', agentId).eq('check_mode', 'audit').neq('status', 'draft')
+    .gte('submitted_at', since)
+    .limit(500)
+  if (error) throw new Error(error.message)
+  const fails = new Map<string, number>()
+  for (const a of (data ?? []) as unknown as { audit_parameter_results: { passed: boolean; rubric_parameters: { name: string } | null }[] }[]) {
+    for (const r of a.audit_parameter_results) {
+      const name = r.rubric_parameters?.name
+      if (!r.passed && name && isAudibleParameter(name)) fails.set(name, (fails.get(name) ?? 0) + 1)
+    }
+  }
+  return [...fails.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name)
+}
+
+export interface SuggestedCall {
+  callId: string
+  leadId: string
+  agentName: string
+  team: string
+  score: number
+  startedAt: string
+  seconds: number
+}
+
+/** Recent high-scoring audited calls not yet in the library — at most two per counselor. */
+export async function loadSuggestedCalls(): Promise<SuggestedCall[]> {
+  const supabase = await getSupabaseServer()
+  const since = new Date(Date.now() - SUGGEST_DAYS * 86_400_000).toISOString()
+  const { data, error } = await supabase
+    .from('audits')
+    .select('crm_call_id, crm_lead_id, score_percent, call_started_at, call_ended_at, call_recording_url, agent_id, agent:users!audits_agent_id_fkey(name, team_name, is_active)')
+    .eq('check_mode', 'audit').neq('status', 'draft').eq('critical_fail', false)
+    .is('superseded_by', null).is('review_request_id', null)
+    .gte('score_percent', SUGGEST_MIN_SCORE).gte('call_started_at', since)
+    .not('crm_call_id', 'is', null)
+    .order('score_percent', { ascending: false }).order('call_started_at', { ascending: false })
+    .limit(1000)
+  if (error) throw new Error(error.message)
+
+  const { data: used, error: usedError } = await getSupabaseAdmin()
+    .from('library_clips').select('crm_call_id').gte('call_started_at', since)
+  if (usedError) throw new Error(usedError.message)
+  const taken = new Set((used ?? []).map((u) => u.crm_call_id))
+
+  const perAgent = new Map<string, number>()
+  const out: SuggestedCall[] = []
+  for (const a of (data ?? []) as unknown as {
+    crm_call_id: string; crm_lead_id: string; score_percent: number; call_started_at: string; call_ended_at: string | null
+    call_recording_url: string | null; agent_id: string; agent: { name: string; team_name: string | null; is_active: boolean } | null
+  }[]) {
+    const seconds = a.call_ended_at ? Math.round((Date.parse(a.call_ended_at) - Date.parse(a.call_started_at)) / 1000) : 0
+    if (!a.agent?.is_active || !LIBRARY_CHANNELS.includes(a.agent.team_name ?? '')) continue
+    if (!isRecordingFilename(a.call_recording_url) || seconds < SUGGEST_MIN_SECONDS || taken.has(a.crm_call_id)) continue
+    const n = perAgent.get(a.agent_id) ?? 0
+    if (n >= 2) continue
+    perAgent.set(a.agent_id, n + 1)
+    out.push({ callId: a.crm_call_id, leadId: a.crm_lead_id, agentName: a.agent.name, team: a.agent.team_name!, score: Number(a.score_percent), startedAt: a.call_started_at, seconds })
+  }
+  return out
 }
 
 export async function loadClips(): Promise<LibraryClip[]> {
