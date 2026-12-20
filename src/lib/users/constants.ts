@@ -17,6 +17,10 @@ export const USER_ROLES: { value: UserRole; label: string }[] = [
   { value: 'qa_auditor', label: 'Sales Coach' },
   { value: 'team_lead', label: 'Team Lead' },
   { value: 'agent', label: 'Counselor' },
+  // View-only leadership access (2026-12-20) — company-wide report visibility
+  // (same read breadth as Deputy Manager, schema_157), zero write/admin power
+  // anywhere. For the COO and other leadership who need the numbers, not the controls.
+  { value: 'executive', label: 'Executive' },
 ]
 
 export const EMPLOYMENT_STAGES: { value: EmploymentStage; label: string }[] = [

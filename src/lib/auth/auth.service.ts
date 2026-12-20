@@ -98,6 +98,8 @@ export function getPostLoginRedirect(user: AuthUser): string {
       return '/dashboard/team'
     case 'agent':
       return '/dashboard/agent'
+    case 'executive':
+      return '/dashboard/executive'
     default: {
       // Exhaustiveness check: adding a role without a home page is a
       // compile error here. (A '/dashboard' fallback would redirect

@@ -29,8 +29,12 @@ const PUBLIC_ROUTES = [
 const ROLE_ROUTES: Record<string, string[]> = {
   '/dashboard/admin': ['super_admin', 'qa_manager'],
   '/dashboard/auditor': ['super_admin', 'qa_manager', 'qa_auditor'],
-  '/dashboard/manager': ['super_admin', 'qa_manager', 'manager'],
-  '/dashboard/team': ['super_admin', 'qa_manager', 'team_lead'],
+  // Executive (schema_157, 2026-12-20) — a view-only leadership role with the same
+  // company-wide report access as Deputy Manager, but no admin/write screens anywhere.
+  // Its own home page; also let in below wherever a report-only screen already exists.
+  '/dashboard/executive': ['super_admin', 'qa_manager', 'executive'],
+  '/dashboard/manager': ['super_admin', 'qa_manager', 'manager', 'executive'],
+  '/dashboard/team': ['super_admin', 'qa_manager', 'team_lead', 'executive'],
   '/dashboard/agent': ['super_admin', 'qa_manager', 'team_lead', 'agent'],
   '/admin': ['super_admin', 'qa_manager'],
   '/audits': ['super_admin', 'qa_manager', 'qa_auditor', 'team_lead'],
@@ -38,8 +42,11 @@ const ROLE_ROUTES: Record<string, string[]> = {
   // can't reach /admin/*, still needs their own chain's report. A QA
   // Auditor gets it unrestricted (not scoped to quality_auditor_id); a
   // Team Lead gets it scoped to their own team — both confirmed as
-  // corrections after the first build of this step.
-  '/reports': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead'],
+  // corrections after the first build of this step. Executive gets every
+  // report here unrestricted too (schema_157) — every page under /reports
+  // is already read-only (any edit controls are separately role-gated
+  // inside the page itself), so the route-level grant is safe as-is.
+  '/reports': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'executive'],
   // PIPs (§6.4): the approved-or-later PIPs within each role's own scope (the database
   // scopes the rows: Team Lead = own team, Manager = own chain, QA = all). Managing the
   // cycles/candidates is under /admin (Super Admin / QA Manager only).
@@ -55,10 +62,11 @@ const ROLE_ROUTES: Record<string, string[]> = {
   '/my-quizzes': ['agent'],
   '/quizzes': ['super_admin', 'qa_manager', 'qa_auditor'],
   // Quiz leaderboard (schema_142): everyone signed in may look — it is a company-wide board by design.
-  '/leaderboard': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent'],
+  '/leaderboard': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent', 'executive'],
   // Call Library (schema_154): everyone signed in listens; adding and the coverage view are
-  // limited to coaches and admins by the pages and actions themselves.
-  '/library': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent'],
+  // limited to coaches and admins by the pages and actions themselves. Executive is let in for
+  // /library/reports (view-only); it has no clips to listen to and no reason to add one.
+  '/library': ['super_admin', 'qa_manager', 'qa_auditor', 'manager', 'team_lead', 'agent', 'executive'],
 }
 
 export async function middleware(request: NextRequest, event: NextFetchEvent) {

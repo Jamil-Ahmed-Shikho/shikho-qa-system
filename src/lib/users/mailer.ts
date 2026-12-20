@@ -113,8 +113,39 @@ export function emailShell(
 </body></html>`
 }
 
-function credentialsBody(intro: string, email: string, tempPassword: string): string {
+// A credentials email (welcome / password reset) hands someone a real sign-in link. If
+// NEXT_PUBLIC_APP_URL happens to be a local dev value (as .env.local's always is) when one
+// of these three sends for real, the "Sign in" button is dead on arrival for the recipient —
+// this is exactly what happened on 2026-12-20, when a bulk password-reset script run locally
+// mailed 130 real people a link to localhost. Refuse rather than repeat that: a plus-addressed
+// address (name+something@domain) is an established, deliberate local-test pattern throughout
+// this codebase (docs/test-accounts.md) where a broken link is harmless and expected, so it's
+// exempt; any other address needs a real, non-local NEXT_PUBLIC_APP_URL before this will send.
+function assertDeliverableAppUrl(email: string): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
+  const isTestAddress = email.split('@')[0]?.includes('+') ?? false
+  if (isTestAddress) return appUrl
+
+  let hostname = ''
+  try {
+    hostname = new URL(appUrl).hostname
+  } catch {
+    hostname = ''
+  }
+  const looksLocal = !appUrl || hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.local')
+  if (looksLocal) {
+    throw new Error(
+      `Refusing to send real sign-in credentials to ${email}: NEXT_PUBLIC_APP_URL is ` +
+      `"${appUrl || '(unset)'}", not a real, publicly reachable address. Set it to the ` +
+      `production URL (e.g. by running this with NEXT_PUBLIC_APP_URL=https://... set) before ` +
+      `sending to a real recipient. (A plus-addressed test account, like name+test@domain, is exempt.)`
+    )
+  }
+  return appUrl
+}
+
+function credentialsBody(intro: string, email: string, tempPassword: string): string {
+  const appUrl = assertDeliverableAppUrl(email)
   return `
     <p style="margin:0 0 16px">${intro}</p>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;padding:16px 20px;width:100%;margin-bottom:16px">

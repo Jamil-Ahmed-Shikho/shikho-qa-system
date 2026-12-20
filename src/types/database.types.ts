@@ -10,6 +10,7 @@ export type UserRole =
   | 'qa_auditor'
   | 'team_lead'
   | 'agent'
+  | 'executive'
 
 export type EmploymentStage =
   | 'ojt'
