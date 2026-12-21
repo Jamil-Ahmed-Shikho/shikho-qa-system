@@ -1,4 +1,5 @@
 {
+  "regions": ["sin1"],
   "crons": [
     { "path": "/api/cron/revenue-sync", "schedule": "0 22 * * *" },
     { "path": "/api/cron/briefing-digest", "schedule": "0 17 * * *" },
