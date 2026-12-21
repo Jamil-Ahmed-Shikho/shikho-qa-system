@@ -6,7 +6,8 @@
 // only gives a friendlier message.
 // ============================================================
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { TARGETS_CACHE_TAG } from '@/lib/queue/targets-runner'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { writeAuditLogs } from '@/lib/users/audit-log'
@@ -44,6 +45,7 @@ export async function addHolidayAction(input: HolidayInput): Promise<{ ok: true;
       return { ok: false, error: error.message }
     }
     await writeAuditLogs([{ actor_id: user.profile.id, action: 'holiday.added', table_name: 'holidays', record_id: data.id, after_data: { date: input.date, name, site: input.site, kind: input.kind } }])
+    revalidateTag(TARGETS_CACHE_TAG)  // a holiday changes this week's targets, so recalculate now
     revalidatePath('/admin/holidays')
     return { ok: true, id: data.id as string }
   } catch (err) {
@@ -62,6 +64,7 @@ export async function removeHolidayAction(id: string): Promise<{ ok: true } | { 
     const { error } = await supabase.from('holidays').delete().eq('id', id)
     if (error) return { ok: false, error: error.message }
     await writeAuditLogs([{ actor_id: user.profile.id, action: 'holiday.removed', table_name: 'holidays', record_id: id, before_data: existing ?? null }])
+    revalidateTag(TARGETS_CACHE_TAG)  // a holiday changes this week's targets, so recalculate now
     revalidatePath('/admin/holidays')
     return { ok: true }
   } catch (err) {

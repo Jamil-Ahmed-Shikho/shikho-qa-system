@@ -6,7 +6,8 @@
 // current sales week); the role check here only gives a friendlier message.
 // ============================================================
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { TARGETS_CACHE_TAG } from './targets-runner'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import { writeAuditLogs } from '@/lib/users/audit-log'
@@ -46,6 +47,7 @@ export async function setTargetRuleAction(input: RuleInput): Promise<{ ok: true;
       record_id: null,
       after_data: { group: input.group, team: input.team, value: input.value, effective_from: data },
     }])
+    revalidateTag(TARGETS_CACHE_TAG)
     revalidatePath('/admin/targets')
     revalidatePath('/dashboard/auditor')
     return { ok: true, effectiveFrom: String(data) }

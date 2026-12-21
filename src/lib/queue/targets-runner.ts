@@ -49,10 +49,14 @@ async function computeWeeklyTargetsNow(_weekStart: string): Promise<TargetsRunRe
   }
 }
 
-const TARGETS_RECOMPUTE_REVALIDATE_SECONDS = 120
+// Once an hour (Jamil, 2026-12-21: targets rarely change). Saving a target rule or a holiday forces a fresh
+// recompute straight away through TARGETS_CACHE_TAG, so an edit never waits for the hour.
+export const TARGETS_CACHE_TAG = 'weekly-target-compute'
+const TARGETS_RECOMPUTE_REVALIDATE_SECONDS = 3600
 
 const runCachedCompute = unstable_cache(computeWeeklyTargetsNow, ['weekly-target-compute'], {
   revalidate: TARGETS_RECOMPUTE_REVALIDATE_SECONDS,
+  tags: [TARGETS_CACHE_TAG],
 })
 
 export async function runWeeklyTargetCompute(): Promise<TargetsRunResult> {
