@@ -31,14 +31,14 @@ export interface LibraryClip {
   recommended_by: string[]
 }
 
-export interface Recipient { id: string; name: string; team: string; leader: string }
+export interface Recipient { id: string; name: string; team: string; leader: string; /** assigned to the viewing Sales Coach */ mine: boolean }
 
 /** Counselors who can be sent a clip: active, with a login. A Team Lead gets only their own team. */
 export async function loadRecipients(viewer: { id: string; role: string }): Promise<Recipient[]> {
   const db = getSupabaseAdmin()
-  const all: { id: string; name: string; team_name: string | null; team_leader_id: string | null }[] = []
+  const all: { id: string; name: string; team_name: string | null; team_leader_id: string | null; quality_auditor_id: string | null }[] = []
   for (let from = 0; ; from += 1000) {
-    let q = db.from('users').select('id, name, team_name, team_leader_id')
+    let q = db.from('users').select('id, name, team_name, team_leader_id, quality_auditor_id')
       .eq('role', 'agent').eq('is_active', true).eq('account_status', 'active')
       .in('team_name', LIBRARY_CHANNELS)
     if (viewer.role === 'team_lead') q = q.eq('team_leader_id', viewer.id)
@@ -50,7 +50,7 @@ export async function loadRecipients(viewer: { id: string; role: string }): Prom
   const leaderIds = [...new Set(all.map((a) => a.team_leader_id).filter((v): v is string => !!v))]
   const { data: leaders } = await db.from('users').select('id, name').in('id', leaderIds)
   const names = new Map((leaders ?? []).map((l) => [l.id, l.name]))
-  return all.map((a) => ({ id: a.id, name: a.name, team: a.team_name ?? '', leader: names.get(a.team_leader_id ?? '') ?? 'No Team Lead' }))
+  return all.map((a) => ({ id: a.id, name: a.name, team: a.team_name ?? '', leader: names.get(a.team_leader_id ?? '') ?? 'No Team Lead', mine: a.quality_auditor_id === viewer.id }))
 }
 
 /** The parameters this counselor failed most in the last 60 days (only ones that can be heard). */

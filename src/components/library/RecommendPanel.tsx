@@ -10,6 +10,7 @@ export function RecommendPanel({ clipId, recipients, onClose }: { clipId: string
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const leaders = [...new Set(recipients.map((r) => r.leader))].sort()
+  const mine = recipients.filter((r) => r.mine)
   const words = search.trim().toLowerCase()
   const matches = recipients.filter((r) => !words || r.name.toLowerCase().includes(words))
 
@@ -33,6 +34,9 @@ export function RecommendPanel({ clipId, recipients, onClose }: { clipId: string
     <div className="lib-panel">
       <div className="lib-filters" style={{ marginTop: 0, gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
         <input className="lib-input" aria-label="Search counselor" placeholder="Search a counselor" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {mine.length > 0 && (
+          <button type="button" className="lib-btn" onClick={() => toggle(mine.map((r) => r.id), true)}>Add all my counselors ({mine.length})</button>
+        )}
         <select className="lib-input" aria-label="Add a whole team" value="" onChange={(e) => e.target.value && toggle(recipients.filter((r) => r.leader === e.target.value).map((r) => r.id), true)}>
           <option value="">Add a whole team…</option>
           {leaders.map((l) => <option key={l} value={l}>{l}&apos;s team ({recipients.filter((r) => r.leader === l).length})</option>)}
