@@ -6,6 +6,7 @@
 // ============================================================
 
 import { getSupabaseServer } from '@/lib/supabase/server'
+import { cachedRpc } from './cached-rpc'
 import type { BadgeBand, LeaderboardPeriod, LeaderboardRow } from './badges'
 import type {
   AttemptReview, AttemptView, MyQuiz, QuizDef, QuizQuestion, QuestionStatus,
@@ -131,10 +132,13 @@ export async function loadBadgeBands(): Promise<BadgeBand[]> {
 }
 
 export async function loadLeaderboard(period: LeaderboardPeriod): Promise<LeaderboardRow[]> {
+  // Everyone sees the same rows, so one copy is shared and kept for 5 minutes; "is it me" is worked out per person.
+  let res: Awaited<ReturnType<typeof cachedRpc<Record<string, unknown>>>>
+  try { res = await cachedRpc<Record<string, unknown>>(['qlb', period], 'quiz_leaderboard', { p_period: period }, false) }
+  catch (e) { throw new Error(`Could not load the leaderboard: ${e instanceof Error ? e.message : String(e)}`) }
   const supabase = await getSupabaseServer()
-  const { data, error } = await supabase.rpc('quiz_leaderboard', { p_period: period })
-  if (error) throw new Error(`Could not load the leaderboard: ${error.message}`)
-  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+  const { data: me } = await supabase.rpc('current_app_user_id')
+  return res.rows.map((r) => ({
     agent_id: r.agent_id as string,
     agent_name: r.agent_name as string,
     site_name: (r.site_name as string | null) ?? null,
@@ -145,7 +149,7 @@ export async function loadLeaderboard(period: LeaderboardPeriod): Promise<Leader
     quizzes_taken: Number(r.quizzes_taken),
     avg_percent: Number(r.avg_percent),
     avg_seconds: Number(r.avg_seconds),
-    is_me: r.is_me === true,
+    is_me: !!me && r.agent_id === me,
   }))
 }
 
