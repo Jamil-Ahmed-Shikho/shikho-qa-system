@@ -37,6 +37,11 @@ export function mistakeReportSubject(i: MistakeReportEmailInput): string {
 
 const pct = (count: number, total: number) => (total > 0 ? Math.round((count / total) * 100) : 0)
 
+/** Highest-answered first — matches the on-screen Campaign Report's own ordering. */
+function sortedOptions(check: CampaignReportResult['checks'][number]): CampaignReportResult['checks'][number]['options'] {
+  return [...check.options].sort((a, b) => b.count - a.count)
+}
+
 export function mistakeReportText(i: MistakeReportEmailInput): string {
   const lines = [
     `Special Check report — ${i.campaignName}`,
@@ -49,7 +54,7 @@ export function mistakeReportText(i: MistakeReportEmailInput): string {
     if (check.total === 0) {
       lines.push('(no answers yet for the current filters)')
     } else {
-      for (const o of check.options) lines.push(`  ${o.label}: ${o.count} (${pct(o.count, check.total)}%)`)
+      for (const o of sortedOptions(check)) lines.push(`  ${o.label}${o.isMistake ? ' [MISTAKE]' : ''}: ${o.count} (${pct(o.count, check.total)}%)`)
     }
     lines.push('')
   }
@@ -71,14 +76,15 @@ export function mistakeReportText(i: MistakeReportEmailInput): string {
 // A table-based "bar" — the same robust technique used across email clients that don't
 // support flex/grid (Outlook desktop included): two cells, the filled one colored and
 // sized by percentage width, the rest left empty.
-function barRow(label: string, count: number, total: number, archived: boolean): string {
+function barRow(label: string, count: number, total: number, archived: boolean, isMistake: boolean): string {
   const p = pct(count, total)
+  const color = isMistake ? BRAND.coral : BRAND.green
   const td = 'padding:6px 0;font-size:12.5px;vertical-align:middle'
   return `<tr>
-    <td style="${td};width:38%;padding-right:10px;color:#2A2E3D">${escapeHtml(label)}${archived ? ' <span style="color:#898EA4;font-size:10px">(archived)</span>' : ''}</td>
+    <td style="${td};width:38%;padding-right:10px;color:${color};font-weight:600">${escapeHtml(label)}${archived ? ' <span style="color:#898EA4;font-size:10px;font-weight:400">(archived)</span>' : ''}</td>
     <td style="${td};width:42%;padding-right:10px">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#EEF0F6;border-radius:8px;overflow:hidden">
-        <tr><td style="width:${p}%;background:${BRAND.indigo};height:12px;font-size:1px;line-height:1px">&nbsp;</td><td style="font-size:1px;line-height:1px">&nbsp;</td></tr>
+        <tr><td style="width:${p}%;background:${color};height:12px;font-size:1px;line-height:1px">&nbsp;</td><td style="font-size:1px;line-height:1px">&nbsp;</td></tr>
       </table>
     </td>
     <td style="${td};width:20%;text-align:right;white-space:nowrap;color:#5A5F76;font-variant-numeric:tabular-nums">${count} · ${p}%</td>
@@ -88,7 +94,7 @@ function barRow(label: string, count: number, total: number, archived: boolean):
 function checkCardHtml(check: CampaignReportResult['checks'][number]): string {
   const rows = check.total === 0
     ? `<tr><td style="padding:4px 0;font-size:12.5px;color:${MUTED}">No answers yet for the current filters.</td></tr>`
-    : check.options.map((o) => barRow(o.label, o.count, check.total, o.archived)).join('')
+    : sortedOptions(check).map((o) => barRow(o.label, o.count, check.total, o.archived, o.isMistake)).join('')
   return `
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:${SURFACE};border:1px solid #E3E6F0;border-radius:12px;padding:12px 16px;margin-bottom:12px">
       <tr><td colspan="3" style="padding:0 0 8px">

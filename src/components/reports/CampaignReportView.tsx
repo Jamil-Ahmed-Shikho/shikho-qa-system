@@ -32,6 +32,10 @@ export function CampaignReportView({ report }: { report: CampaignReportResult })
         <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
           <b>{report.auditCount}</b> submitted audit{report.auditCount === 1 ? '' : 's'} matching the current filters had this Special Check attached.
         </p>
+        <div style={{ display: 'flex', gap: '16px', marginTop: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Dot color="var(--alert)" /> Flagged as a mistake</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Dot color="var(--status-green)" /> Not flagged (positive)</span>
+        </div>
       </section>
 
       {report.checks.length === 0 && (
@@ -47,8 +51,13 @@ export function CampaignReportView({ report }: { report: CampaignReportResult })
   )
 }
 
+function Dot({ color }: { color: string }) {
+  return <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: color }} />
+}
+
 function CheckCard({ check }: { check: ReportCheck }) {
-  const max = Math.max(1, ...check.options.map((o) => o.count))
+  const options = [...check.options].sort((a, b) => b.count - a.count)
+  const max = Math.max(1, ...options.map((o) => o.count))
 
   return (
     <section style={{ ...card }} aria-label={`Distribution for: ${check.name}`}>
@@ -68,24 +77,27 @@ function CheckCard({ check }: { check: ReportCheck }) {
         <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-muted)' }}>No answers yet for the current filters.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {check.options.map((o) => (
-            <div key={o.valueId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) 1fr auto', gap: '10px', alignItems: 'center' }}>
-              <span style={{ fontSize: '13px', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
-                {o.label}
-                {o.archived && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>(archived)</span>}
-              </span>
-              <div
-                role="img"
-                aria-label={`${o.count} of ${check.total} (${pct(o.count, check.total)}%)`}
-                style={{ height: '16px', background: 'var(--surface-1)', borderRadius: 'var(--radius-pill)', overflow: 'hidden' }}
-              >
-                <div style={{ width: `${(o.count / max) * 100}%`, height: '100%', background: o.count > 0 ? 'var(--brand)' : 'transparent', borderRadius: 'var(--radius-pill)', transition: 'width 0.2s' }} />
+          {options.map((o) => {
+            const color = o.isMistake ? 'var(--alert)' : 'var(--status-green)'
+            return (
+              <div key={o.valueId} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 220px) 1fr auto', gap: '10px', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', color, fontWeight: 500, overflowWrap: 'anywhere' }}>
+                  {o.label}
+                  {o.archived && <span style={{ marginLeft: '6px', fontSize: '10px', color: 'var(--text-muted)', fontWeight: 400 }}>(archived)</span>}
+                </span>
+                <div
+                  role="img"
+                  aria-label={`${o.count} of ${check.total} (${pct(o.count, check.total)}%)${o.isMistake ? ' — mistake' : ''}`}
+                  style={{ height: '16px', background: 'var(--surface-1)', borderRadius: 'var(--radius-pill)', overflow: 'hidden' }}
+                >
+                  <div style={{ width: `${(o.count / max) * 100}%`, height: '100%', background: o.count > 0 ? color : 'transparent', borderRadius: 'var(--radius-pill)', transition: 'width 0.2s' }} />
+                </div>
+                <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  {o.count} · {pct(o.count, check.total)}%
+                </span>
               </div>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                {o.count} · {pct(o.count, check.total)}%
-              </span>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </section>

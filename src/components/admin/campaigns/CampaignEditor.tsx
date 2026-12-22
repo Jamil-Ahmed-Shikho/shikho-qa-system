@@ -219,7 +219,6 @@ function CheckCard({
   useUnsavedGuard(newOption.trim() !== '' || (editing && (name !== check.name || description !== (check.description ?? ''))))
 
   const u = usage.checks[check.id] ?? NO_USE
-  const nameLocked = u.submitted > 0       // a submitted audit answered this check: its text is frozen
   const active = activeOptions(check).length
   const shortOfOptions = !check.is_archived && active < OPTION_LIMITS.min
   const atCap = active >= OPTION_LIMITS.max
@@ -237,6 +236,13 @@ function CheckCard({
 
   async function saveCheck(e: React.FormEvent) {
     e.preventDefault()
+    if (name !== check.name && u.submitted > 0) {
+      const ok = confirm(
+        `This check has already been answered in ${u.submitted} submitted audit${u.submitted === 1 ? '' : 's'}. ` +
+        `Renaming it will show those past answers under the new question text too — nothing about what was answered changes. Continue?`
+      )
+      if (!ok) return
+    }
     if (await run(() => updateCheckTypeAction(check.id, campaignId, { name, description }))) setEditing(false)
   }
 
@@ -262,14 +268,12 @@ function CheckCard({
           {editing ? (
             <form onSubmit={saveCheck} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <input
-                aria-label="Check text" style={{ ...inputStyle, ...(nameLocked ? disabledStyle : {}) }} value={name} maxLength={CAMPAIGN_LIMITS.checkName}
-                disabled={nameLocked} onChange={(e) => setName(e.target.value)}
-                title={nameLocked ? 'A submitted audit answered this check, so its text is locked.' : undefined}
+                aria-label="Check text" style={inputStyle} value={name} maxLength={CAMPAIGN_LIMITS.checkName}
+                onChange={(e) => setName(e.target.value)}
               />
-              {nameLocked && (
+              {u.submitted > 0 && (
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  The text is locked: {u.submitted} submitted audit{u.submitted === 1 ? '' : 's'} answered this check, and changing the question would change what those answers meant.
-                  To ask something different, archive this check and add a new one. You can still edit the note.
+                  Answered in {u.submitted} submitted audit{u.submitted === 1 ? '' : 's'} already — renaming will show those past answers under the new text too.
                 </div>
               )}
               <input aria-label="Check note" style={inputStyle} value={description} maxLength={CAMPAIGN_LIMITS.checkDescription} placeholder="Optional note for the Sales Coach" onChange={(e) => setDescription(e.target.value)} />
@@ -376,11 +380,17 @@ function OptionRow({
   const [editing, setEditing] = useState(false)
   const [label, setLabel] = useState(option.label)
   useUnsavedGuard(editing && label !== option.label)
-  const textLocked = usage.submitted > 0
   const cannotUnarchive = option.is_archived && capReached
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
+    if (label !== option.label && usage.submitted > 0) {
+      const ok = confirm(
+        `This option has already been used in ${usage.submitted} submitted audit${usage.submitted === 1 ? '' : 's'}. ` +
+        `Renaming it will show those past answers under the new text too — nothing about what was answered changes. Continue?`
+      )
+      if (!ok) return
+    }
     if (await run(() => updateOptionAction(option.id, campaignId, label))) setEditing(false)
   }
 
@@ -394,10 +404,12 @@ function OptionRow({
             <button type="button" style={ghostBtn} onClick={() => { setEditing(false); setLabel(option.label) }}>Cancel</button>
           </form>
         ) : (
-          <span style={{ fontSize: '14px', overflowWrap: 'anywhere' }}>
+          <span style={{ fontSize: '14px', overflowWrap: 'anywhere', color: option.is_mistake ? 'var(--alert)' : 'var(--status-green)', fontWeight: 500 }}>
             {option.label}
             {option.is_archived && <span style={{ marginLeft: '8px' }}><Chip bg="var(--surface-1)" color="var(--text-muted)">Archived</Chip></span>}
-            {option.is_mistake && <span style={{ marginLeft: '8px' }}><Chip bg="var(--alert-light)" color="var(--alert)">Mistake</Chip></span>}
+            {option.is_mistake
+              ? <span style={{ marginLeft: '8px' }}><Chip bg="var(--alert-light)" color="var(--alert)">Mistake</Chip></span>
+              : <span style={{ marginLeft: '8px' }}><Chip bg="#E5F5EC" color="var(--status-green)">Positive</Chip></span>}
             {usage.submitted > 0 && <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>used in {usage.submitted}</span>}
           </span>
         )}
@@ -415,9 +427,9 @@ function OptionRow({
             {option.is_mistake ? 'Unmark mistake' : 'Mark as mistake'}
           </button>
           <button
-            style={{ ...ghostBtn, ...(textLocked ? disabledStyle : {}) }}
-            disabled={busy || textLocked}
-            title={textLocked ? 'A submitted audit used this option, so its text is locked — archive it and add a new option instead.' : 'Rename'}
+            style={ghostBtn}
+            disabled={busy}
+            title="Rename"
             onClick={() => setEditing(true)}
           >
             Rename
