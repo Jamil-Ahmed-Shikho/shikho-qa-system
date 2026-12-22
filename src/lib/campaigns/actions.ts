@@ -29,12 +29,17 @@ import {
 type Fail = { ok: false; error: string }
 type Ok = { ok: true }
 
+/** Super Admin / QA Manager always; anyone else is checked against the per-user
+ * can_manage_campaigns flag (schema_159) — a named Sales Coach can be given
+ * Special Check management without being made an admin. */
 async function requireAdmin(): Promise<{ actor: AuthUser } | Fail> {
   const user = await getAuthUser()
-  if (!user || !['super_admin', 'qa_manager'].includes(user.role)) {
-    return { ok: false, error: 'Only Super Admin / Deputy Manager can manage special checks.' }
-  }
-  return { actor: user }
+  if (!user) return { ok: false, error: 'Only Super Admin / Deputy Manager — or someone given Special Check access — can manage special checks.' }
+  if (['super_admin', 'qa_manager'].includes(user.role)) return { actor: user }
+  const supabase = await getSupabaseServer()
+  const { data } = await supabase.rpc('can_manage_campaigns')
+  if (data === true) return { actor: user }
+  return { ok: false, error: 'Only Super Admin / Deputy Manager — or someone given Special Check access — can manage special checks.' }
 }
 
 /** Database errors, in words an admin can act on. Our own rule messages (P0001) are already written that way. */

@@ -6,6 +6,7 @@ import { CalibrationSection } from '@/components/dashboard/CalibrationSection'
 import { NavCard } from '@/components/dashboard/NavCard'
 import { QueueSection } from '@/components/dashboard/QueueSection'
 import { canManageQuizzes } from '@/lib/quiz/quiz.service'
+import { canManageCampaigns } from '@/lib/campaigns/campaigns.service'
 
 export default async function AuditorDashboardPage({ searchParams }: { searchParams: Promise<{ view?: string; team?: string; vintage?: string }> }) {
   const user = await getAuthUser()
@@ -16,6 +17,8 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
   const audience = user?.role === 'qa_auditor' ? 'auditor' : 'org'
   // Daily Quizzes (schema_141): only people given the per-user switch (or an admin) see the card.
   const showQuizzes = await canManageQuizzes().catch(() => false)
+  // Special Checks (schema_159): same shape — only people given can_manage_campaigns (or an admin) see the card.
+  const showCampaignManager = await canManageCampaigns().catch(() => false)
   return (
     <div>
       <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Sales Coach Dashboard</h1>
@@ -28,6 +31,7 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '24px' }}>
         <NavCard href="/library" title="Call Library" description="Good parts of recent calls, and which parameters need more clips." />
         {showQuizzes && <NavCard href="/quizzes" title="Daily Quizzes" description="Question bank, quiz schedule and who takes them." />}
+        {showCampaignManager && <NavCard href="/admin/campaigns" title="Manage Special Checks" description="Create, edit and archive Special Checks and their options." />}
         <NavCard
           href="/calibration"
           title="Calibration sessions"

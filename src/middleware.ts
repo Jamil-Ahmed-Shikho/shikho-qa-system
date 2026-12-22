@@ -36,6 +36,11 @@ const ROLE_ROUTES: Record<string, string[]> = {
   '/dashboard/manager': ['super_admin', 'qa_manager', 'manager', 'executive'],
   '/dashboard/team': ['super_admin', 'qa_manager', 'team_lead', 'executive'],
   '/dashboard/agent': ['super_admin', 'qa_manager', 'team_lead', 'agent'],
+  // Special Checks (schema_159): a named Sales Coach can be given can_manage_campaigns,
+  // extending this one admin area to them (checked for real in campaigns/actions.ts and
+  // RLS) — same "let the role through the route gate, then check the real flag" shape
+  // as /quizzes below. Listed before the broader /admin entry so it matches first.
+  '/admin/campaigns': ['super_admin', 'qa_manager', 'qa_auditor'],
   '/admin': ['super_admin', 'qa_manager'],
   '/audits': ['super_admin', 'qa_manager', 'qa_auditor', 'team_lead'],
   // Campaign Report (§4 Part B3) — outside /admin because a Manager, who

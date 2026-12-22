@@ -11,6 +11,14 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import type { Campaign, CampaignCheckType, CampaignCheckValue } from '@/types/database.types'
 import { bySortOrder, type CampaignTree, type CampaignTreeCheck } from './rules'
 
+/** True for Super Admin / QA Manager, or anyone given the per-user can_manage_campaigns switch (schema_159). */
+export async function canManageCampaigns(): Promise<boolean> {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.rpc('can_manage_campaigns')
+  if (error) throw new Error(`Could not check Special Check access: ${error.message}`)
+  return data === true
+}
+
 export interface Usage {
   submitted: number
   draft: number
