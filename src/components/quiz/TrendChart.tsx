@@ -2,10 +2,16 @@
 type Series = { label: string; color: string; dashed?: boolean; values: (number | null)[] }
 
 export function TrendChart({ days, series }: { days: string[]; series: Series[] }) {
-  const W = 900, H = 260, L = 40, R = 16, T = 12, B = 30
-  const x = (i: number) => (days.length === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (days.length - 1))
+  const W = 900, H = 280, L = 40, R = 28, T = 22, B = 34
+  const x = (i: number) => (days.length === 1 ? L + (W - L - R) / 2 : L + 16 + (i * (W - L - R - 16)) / (days.length - 1))
   const y = (v: number) => T + ((100 - v) * (H - T - B)) / 100
   const step = Math.max(1, Math.ceil(days.length / 10))
+  // Every dot is labelled up to about a month; longer ranges label every 2nd, 3rd … so they stay readable.
+  const valueStep = Math.max(1, Math.ceil(days.length / 31))
+  const valueSize = days.length > 16 ? 10 : 12
+  // The first line's numbers sit below its dots and the second's above, so they never collide
+  // (attendance is never lower than the score with missed = 0).
+  const solid = series.filter((s) => !s.dashed)
   const label = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
   return (
     <div>
@@ -35,6 +41,12 @@ export function TrendChart({ days, series }: { days: string[]; series: Series[] 
                     <title>{`${label(p.d)} · ${s.label}: ${Math.round(p.v)}%`}</title>
                   </circle>
                 ))}
+                {!s.dashed && pts.map((p, i) => (i % valueStep === 0 ? (
+                  <text key={`v-${p.d}`} x={p.x} y={s === solid[0] ? p.y + 18 : p.y - 9} textAnchor="middle" fontSize={valueSize} fontWeight={600}
+                    fill="var(--text-primary)" stroke="var(--paper)" strokeWidth={3} paintOrder="stroke">
+                    {Math.round(p.v)}%
+                  </text>
+                ) : null))}
               </g>
             )
           })}
