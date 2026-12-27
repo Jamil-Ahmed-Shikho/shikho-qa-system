@@ -61,6 +61,7 @@ export default async function QuizTrendPage({ searchParams }: { searchParams: Pr
         @media (prefers-color-scheme: dark) { .quiz-trend { --trend-score: #8C9CF0; --trend-attendance: #E667B0; } }
       `}</style>
       <BackLink href="/dashboard" label="Dashboard" />
+      <p style={{ margin: '0 0 12px' }}><Link href="/reports/quiz-agents" style={{ color: 'var(--brand)', fontWeight: 600, fontSize: '13.5px' }}>Agent-wise scores and wrong answers →</Link></p>
       <ReportBanner title="Quiz trend" subtitle={`${dayLabel(range.from)} to ${dayLabel(range.to)} · closed quizzes only`} />
 
       {rows === null ? <div style={card}>You don&apos;t have access to this report.</div> : (

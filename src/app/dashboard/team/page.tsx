@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { TeamQuizSection } from '@/components/quiz/TeamQuizSection'
 import { BriefingsSection } from '@/components/dashboard/BriefingsSection'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { CalibrationSection } from '@/components/dashboard/CalibrationSection'
@@ -120,7 +121,7 @@ export default async function TeamDashboardPage({ searchParams }: { searchParams
       ) : null}
 
       {dashboard
-        ? <TeamLeadDashboardView data={dashboard} agentPerformance={<TeamLeadAgentPerformanceSection />} quickActions={quickActionsNode} />
+        ? <TeamLeadDashboardView data={dashboard} agentPerformance={<><TeamLeadAgentPerformanceSection /><TeamQuizSection /></>} quickActions={quickActionsNode} />
         : quickActionsNode}
 
       <CalibrationSection />
