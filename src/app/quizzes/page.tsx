@@ -32,6 +32,7 @@ export default async function QuizzesPage() {
           <Link href="/leaderboard" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Leaderboard</Link>
           <Link href="/quizzes/badges" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Badges</Link>
           <Link href="/quizzes/schedules" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Weekly schedule</Link>
+          <Link href="/reports/quiz-trend" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Trend &amp; download</Link>
           <Link href="/quizzes/reports" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Weekly &amp; monthly report</Link>
           <Link href="/quizzes/sources" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Source library</Link>
           <Link href="/quizzes/bank" style={{ ...primaryBtn, background: 'var(--brand-light)', color: 'var(--brand)', textDecoration: 'none' }}>Question bank</Link>

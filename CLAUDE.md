@@ -1267,3 +1267,5 @@ These bit us. Don't repeat them:
 - **Typography:** Poppins for English UI text, Hind Siliguri for Bangla text.
 - **Icons:** Tabler Icons.
 - Reuse the CMS's theme setup (`Brand/` assets, Tailwind config, font loading) as the starting point rather than rebuilding from scratch.
+
+**Quiz trend and raw data download (schema_161, 2026-12-27).** `/reports/quiz-trend`: day-by-day score and attendance, compared by Team Lead or team/site, for up to 3 months of closed quizzes, with a CSV download (one row per agent per quiz, absent included). `quiz_trend_rows()` decides scope in the database: Team Lead own agents (Team Lead as at the quiz), Manager own chain, quality staff / Executive / quiz managers everyone, agents nothing.

@@ -88,6 +88,11 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
           description="What's stuck, Team Lead/auditor outcomes, and calibration consistency — My view / Team view."
         />
         <NavCard
+          href="/reports/quiz-trend"
+          title="Quiz Trend"
+          description="Day-by-day quiz scores and attendance, with a raw data download."
+        />
+        <NavCard
           href="/reports/qa-rubric-trends"
           title="Rubric Fail Trends"
           description="Which rubric parameters fail most often, and whether each is getting better or worse — My view / Team view."

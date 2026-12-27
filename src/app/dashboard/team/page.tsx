@@ -64,6 +64,11 @@ export default async function TeamDashboardPage({ searchParams }: { searchParams
         description="Which courses your team is selling, by purchase type."
       />
       <NavCard
+        href="/reports/quiz-trend"
+        title="Quiz Trend"
+        description="Day-by-day quiz scores and attendance, with a raw data download."
+      />
+      <NavCard
         href="/reports/qa-rubric-trends"
         title="Rubric Fail Trends"
         description="Which rubric parameters your team is failing most, by skill area, and whether it's improving."
