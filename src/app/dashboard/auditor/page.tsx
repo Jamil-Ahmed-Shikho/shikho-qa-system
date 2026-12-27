@@ -88,6 +88,11 @@ export default async function AuditorDashboardPage({ searchParams }: { searchPar
           description="What's stuck, Team Lead/auditor outcomes, and calibration consistency — My view / Team view."
         />
         <NavCard
+          href="/reports/quiz-day"
+          title="Quiz by Day"
+          description="Who attended, who was absent and each score on a chosen date."
+        />
+        <NavCard
           href="/reports/quiz-agents"
           title="Quiz by Agent"
           description="Each agent's quiz scores and the questions they got wrong."

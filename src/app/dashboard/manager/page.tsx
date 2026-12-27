@@ -56,6 +56,9 @@ export default async function ManagerDashboardPage({
           <Link href="/reports/course-sales" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
             Course-wise Sales Report →
           </Link>
+          <Link href="/reports/quiz-day" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
+            Quiz by Day →
+          </Link>
           <Link href="/reports/quiz-agents" style={{ fontSize: '13px', color: 'var(--brand)', textDecoration: 'none', fontWeight: 500 }}>
             Quiz by Agent →
           </Link>

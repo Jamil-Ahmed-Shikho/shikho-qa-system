@@ -1,6 +1,7 @@
 import { previousSalesWeekStartDate, salesWeekStartDate } from '@/lib/dates/sales-week'
 import { getSupabaseServer } from '@/lib/supabase/server'
 import type { WrongAnswer } from './agents'
+import type { DayData } from './day'
 import type { TrendRow } from './trend'
 
 /** Null when this person has no access. Scope (own team / chain / everyone) is decided in the database. */
@@ -25,4 +26,11 @@ export function twoWeekRange(now: Date = new Date()): { from: string; to: string
     to: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(now),
     thisWeekStart: salesWeekStartDate(now),
   }
+}
+
+export async function loadDayAttendance(date: string): Promise<DayData | null> {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.rpc('quiz_day_attendance', { p_date: date })
+  if (error) throw new Error(`Could not load the day's attendance: ${error.message}`)
+  return (data as DayData | null) ?? null
 }
