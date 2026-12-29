@@ -94,8 +94,9 @@ export interface TeamLeadDashboard {
   pipLive: PipLiveRow[]
   openReviewRequests: OpenReviewRequestRow[]
   recentAudits: RecentAuditRow[]
-  /** Submitted-this-period audits whose agent hasn't clicked through to the result email yet,
-   *  sent 3+ days ago (schema_092, 2026-10-12) — feeds the "Needs your attention" strip. */
+  /** Submitted-this-period audits whose agent hasn't yet seen their result (by email click-through,
+   *  or — since 2026-12-29 — opening it in the portal directly; both write the same audit_result_views
+   *  row from schema_092), submitted 3+ days ago — feeds the "Needs your attention" strip. */
   unviewedEvaluationCount: number
 }
 
@@ -152,10 +153,10 @@ export async function loadTeamLeadDashboard(teamLeadId: string, teamLeadName: st
   if (recentRes.error) throw new Error(`Could not load recent audits: ${recentRes.error.message}`)
   const noTargetIds = new Set((noTargetRes.data ?? []).map((r: { agent_id: string }) => r.agent_id))
 
-  // Evaluation-email click tracking (schema_092, 2026-10-12) — a nice-to-have count for the
-  // attention strip, not core dashboard data, so a failure here degrades to 0 rather than
-  // taking down the whole page (same "don't let an add-on break the core" shape as the vintage
-  // slabs fallback above).
+  // Evaluation view tracking (schema_092, 2026-10-12; blended with portal views 2026-12-29) — a
+  // nice-to-have count for the attention strip, not core dashboard data, so a failure here degrades
+  // to 0 rather than taking down the whole page (same "don't let an add-on break the core" shape as
+  // the vintage slabs fallback above).
   let unviewedEvaluationCount = 0
   try {
     const { data: evalRows, error: evalErr } = await supabase

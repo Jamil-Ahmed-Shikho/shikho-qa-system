@@ -67,7 +67,7 @@ function AttentionStrip({ data }: { data: TeamLeadDashboard }) {
     return (
       <div style={{ background: 'var(--status-green-light)', border: '1px solid var(--status-green)', borderRadius: 'var(--radius-md)', padding: '12px 18px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
         <span style={{ color: 'var(--status-green)', fontWeight: 700 }}>✓</span>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Nothing urgent right now — no critical fatals this period, no review request waiting 5+ days, no unseen evaluation emails.</span>
+        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Nothing urgent right now — no critical fatals this period, no review request waiting 5+ days, no unseen evaluations.</span>
       </div>
     )
   }

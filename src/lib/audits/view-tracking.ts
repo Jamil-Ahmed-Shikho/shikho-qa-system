@@ -1,5 +1,6 @@
 // ============================================================
-// SHIKHO QA SYSTEM — evaluation-email click tracking (2026-10-12).
+// SHIKHO QA SYSTEM — evaluation view tracking (2026-10-12; blended with
+// direct portal views 2026-12-29).
 // The email's "I've seen this" button (and the plain portal link beside it,
 // 2026-10-14) route through /api/audits/[id]/view?t=<token> before landing
 // on /my-audits/{id}. The
@@ -8,6 +9,15 @@
 // the redirect route tell "a real emailed link" apart from someone guessing
 // a URL, so a stray/malicious hit doesn't inflate the view count. No
 // expiry: there's no reason a click weeks later shouldn't still count.
+//
+// Since agents now use the portal daily for other reasons (quizzes, the
+// leaderboard), a lot of real "I've seen this" moments never touched the
+// email at all — recordAuditResultView() is now ALSO called directly from
+// /my-audits/[id]/page.tsx the first time the agent opens that audit there,
+// so either route counts. Kept cheap on purpose (Jamil, 2026-12-29): the
+// page only calls this once per audit ever, checked via the same query that
+// already loads the audit (no extra round trip), and the write itself runs
+// in after() so it never blocks the page or runs again on repeat visits.
 // ============================================================
 
 import { createHmac, timingSafeEqual } from 'node:crypto'

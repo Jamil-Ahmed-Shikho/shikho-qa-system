@@ -1,8 +1,12 @@
 // ============================================================
-// SHIKHO QA SYSTEM — evaluation-email click-through report (schema_092,
-// 2026-10-12; auditor name + ids schema_101/102, 2026-10-28). Server-only.
-// evaluation_tracking_report() is a SECURITY DEFINER function that does its
-// own role/scope check — same shape as qa_rubric_fail_trends()/repeat_mistake_report().
+// SHIKHO QA SYSTEM — evaluation view tracking report (schema_092,
+// 2026-10-12; auditor name + ids schema_101/102, 2026-10-28; blended with
+// direct portal views 2026-12-29 — see src/lib/audits/view-tracking.ts).
+// Server-only. evaluation_tracking_report() is a SECURITY DEFINER function
+// that does its own role/scope check — same shape as
+// qa_rubric_fail_trends()/repeat_mistake_report(). No database change was
+// needed for the blend: audit_result_views already has no notion of "via
+// email" vs "via portal," so this report's query and output are unchanged.
 // ============================================================
 
 import { getSupabaseServer } from '@/lib/supabase/server'

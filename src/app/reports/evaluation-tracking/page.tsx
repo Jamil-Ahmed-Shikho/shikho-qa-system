@@ -102,7 +102,7 @@ function SummaryTable({
                     <td style={td}>{s.stale > 0 ? <span style={{ fontWeight: 700, color: 'var(--alert)' }}>{s.stale}</span> : 0}</td>
                     <td style={td}>
                       <Link href={href} prefetch={false} style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--brand)', textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                        {isSelected ? 'Clear ✕' : 'View emails →'}
+                        {isSelected ? 'Clear ✕' : 'View audits →'}
                       </Link>
                     </td>
                   </tr>
@@ -180,10 +180,11 @@ export default async function EvaluationTrackingPage({
   return (
     <div>
       <BackLink href="/dashboard" label="Dashboard" />
-      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Evaluation Email Tracking</h1>
+      <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Evaluation Tracking</h1>
       <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: '0 0 20px', maxWidth: '680px' }}>
-        Whether an agent has clicked through to their result email — a real click, not a tracking
-        pixel (those are unreliable: many mail apps auto-load images whether a human looks or not).
+        Whether an agent has actually seen their result — a real click on the result email, or opening
+        it in the portal directly, not a tracking pixel (those are unreliable: many mail apps auto-load
+        images whether a human looks or not).
       </p>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -209,17 +210,17 @@ export default async function EvaluationTrackingPage({
       ) : (
         <>
           <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-            <div style={tile}><div style={{ fontSize: '22px', fontWeight: 700 }}>{rows.length}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Emails sent</div></div>
+            <div style={tile}><div style={{ fontSize: '22px', fontWeight: 700 }}>{rows.length}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Audits submitted</div></div>
             <div style={tile}><div style={{ fontSize: '22px', fontWeight: 700 }}>{viewedPct !== null ? `${viewedPct}%` : '—'}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Viewed</div></div>
             <div style={tile}><div style={{ fontSize: '22px', fontWeight: 700, color: staleCount > 0 ? 'var(--alert)' : 'inherit' }}>{staleCount}</div><div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Stale ({STALE_DAYS}+ days, unseen)</div></div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: showAuditorSummary && showTeamLeadSummary ? 'repeat(auto-fit, minmax(380px, 1fr))' : '1fr', gap: '0 20px' }}>
             {showAuditorSummary && (
-              <SummaryTable title="By Sales Coach" note="Worst (most stale) first. Click a name to see just their emails below." rows={byAuditor} paramName="qa" selectedId={qaFilter} qs={qs} />
+              <SummaryTable title="By Sales Coach" note="Worst (most stale) first. Click a name to see just their audits below." rows={byAuditor} paramName="qa" selectedId={qaFilter} qs={qs} />
             )}
             {showTeamLeadSummary && (
-              <SummaryTable title="By Team Lead" note="Worst (most stale) first. Click a name to see just their team's emails below." rows={byTeamLead} paramName="tl" selectedId={tlFilter} qs={qs} />
+              <SummaryTable title="By Team Lead" note="Worst (most stale) first. Click a name to see just their team's audits below." rows={byTeamLead} paramName="tl" selectedId={tlFilter} qs={qs} />
             )}
           </div>
 
@@ -237,7 +238,7 @@ export default async function EvaluationTrackingPage({
                 </Link>
               )}
             </div>
-            {detailRows.length === 0 ? <p style={empty}>{rows.length === 0 ? 'No evaluation emails in this period.' : 'No emails match this filter.'}</p> : (
+            {detailRows.length === 0 ? <p style={empty}>{rows.length === 0 ? 'No audits submitted in this period.' : 'No audits match this filter.'}</p> : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
                   <thead>

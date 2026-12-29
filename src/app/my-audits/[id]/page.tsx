@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { after } from 'next/server'
 import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
 import { RecordingPlayer } from '@/components/audits/RecordingPlayer'
@@ -6,6 +7,7 @@ import { ScorecardSummary } from '@/components/audits/ScorecardSummary'
 import { ReviewRequestPanel } from '@/components/review-requests/ReviewRequestPanel'
 import { getAuthUser } from '@/lib/auth/auth.service'
 import { loadScorecard } from '@/lib/audits/scorecard.service'
+import { recordAuditResultView } from '@/lib/audits/view-tracking'
 import { isRecordingFilename, recordingConfigured } from '@/lib/crm/recording'
 import { crmLeadUrl } from '@/lib/crm/lead-id-parser'
 import { isLikelyUrl, itemReferenceLabel } from '@/lib/audits/item-reference'
@@ -32,7 +34,8 @@ export default async function MyAuditPage({ params }: { params: Promise<{ id: st
       .select(
         `id, status, rubric_id, score_percent, passed, critical_fail, pass_mark_used, submitted_at, overall_feedback,
         call_started_at, call_status, call_recording_url, crm_lead_id, superseded_by, audit_type, item_reference,
-        auditor:users!audits_auditor_id_fkey(name)`
+        auditor:users!audits_auditor_id_fkey(name),
+        audit_result_views(first_viewed_at)`
       )
       .eq('id', id)
       .maybeSingle(),
@@ -49,6 +52,19 @@ export default async function MyAuditPage({ params }: { params: Promise<{ id: st
   if (!audit) notFound()
   const auditorRaw = audit.auditor as { name: string } | { name: string }[] | null
   const auditorName = (Array.isArray(auditorRaw) ? auditorRaw[0]?.name : auditorRaw?.name) ?? null
+
+  // Evaluation-email tracking (schema_092) only ever recorded a click from the EMAIL link — an agent
+  // opening this same page straight from the portal (dashboard, notification, My Audits list) left no
+  // trace at all, even though it's just as real a "seen it" signal. Blended in here, kept deliberately
+  // cheap per Jamil's request: record_audit_result_view() is idempotent, but we still only ever call it
+  // ONCE per audit — the embed above already tells us whether a row exists, so a repeat visit to an
+  // already-viewed audit costs nothing extra. The write itself runs via after(), once the page has
+  // already been sent, so it never adds latency and a failure can never break the page.
+  const existingView = audit.audit_result_views as { first_viewed_at: string } | { first_viewed_at: string }[] | null
+  const alreadyViewed = Array.isArray(existingView) ? existingView.length > 0 : existingView != null
+  if (!alreadyViewed) {
+    after(() => recordAuditResultView(audit.id).catch((err) => console.error('recordAuditResultView (portal) failed:', err)))
+  }
 
   const effective = await loadEffectiveResult({
     score_percent: audit.score_percent, passed: audit.passed, critical_fail: audit.critical_fail,
