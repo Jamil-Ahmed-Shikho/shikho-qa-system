@@ -137,11 +137,11 @@ export async function generateWithGeminiAction(sourceId: string, count: number, 
   const g = await manager()
   if ('ok' in g) return g
   if (!Number.isInteger(count) || count < MIN_GENERATE || count > MAX_GENERATE) return { ok: false, error: `Ask for ${MIN_GENERATE} to ${MAX_GENERATE} questions at a time.` }
-  const { data: src } = await g.supabase.from('quiz_sources').select('body_text, kind, status').eq('id', sourceId).maybeSingle()
+  const { data: src } = await g.supabase.from('quiz_sources').select('title, body_text, kind, status').eq('id', sourceId).maybeSingle()
   if (!src) return { ok: false, error: 'Source not found.' }
   if (src.status !== 'active') return { ok: false, error: 'Approve the source first — questions are only made from a reviewed, active source.' }
   let extras
-  try { extras = { guide: (await loadQuestionGuide()).body, asked: await loadAskedQuestions(sourceId) } } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Could not load the writing guide.' } }
+  try { extras = { title: src.title as string, guide: (await loadQuestionGuide()).body, asked: await loadAskedQuestions(sourceId) } } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Could not load the writing guide.' } }
   const r = await generateWithGemini(src.body_text, count, language, src.kind as SourceKind, extras)
   if (!r.ok) return r
   return saveDrafts(g, sourceId, r.items, language)

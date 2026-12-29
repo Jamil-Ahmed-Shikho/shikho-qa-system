@@ -98,8 +98,8 @@ export const MIN_GENERATE = 10
 export const MAX_GENERATE = 50
 export const MAX_GUIDE_CHARS = 6000
 
-/** `guide` is the quiz team's own rules; `asked` is what has already been made from this source. */
-export interface GenerationExtras { guide?: string; asked?: string[] }
+/** `guide` is the quiz team's own rules; `asked` is what has already been made from this source; `title` names it. */
+export interface GenerationExtras { guide?: string; asked?: string[]; title?: string }
 
 export function generationInstructions(count: number, language: QuizLanguage, kind: SourceKind, extras: GenerationExtras = {}): string {
   const base = [
@@ -107,11 +107,14 @@ export function generationInstructions(count: number, language: QuizLanguage, ki
     'Each question has exactly 4 options, one correct. Make wrong options plausible, not silly. Keep questions short and clear.',
     'Add a one-sentence explanation of why the right answer is right.',
     'The correct answer must be stated in the source text. Never ask about something the text does not say.',
-    'Never include real people\'s names, phone numbers or email addresses.',
+    'Never include phone numbers or email addresses, or the names of agents, students or guardians. Teachers and mentors named in the source may be named.',
     'Every question must test a different fact or situation. Never ask the same thing again in other words, reversed or with the options changed.',
     `If the source does not hold enough different points for ${count} questions, write fewer. Do not pad or repeat.`,
   ]
   if (kind === 'mistakes') base.push('The source lists mistakes agents made. Write scenario-style questions on how to handle those situations correctly — do not ask who made a mistake.')
+  // The model doesn't know the date or what kind of document it is reading unless told.
+  base.push(`Today's date is ${new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10)} (Bangladesh).`)
+  if (extras.title?.trim()) base.push(`The source is titled: ${extras.title.trim().slice(0, 150)}`)
   const guide = extras.guide?.trim()
   if (guide) base.push('', 'House rules from the training team (follow them as long as they do not break the rules above):', guide.slice(0, MAX_GUIDE_CHARS))
   const asked = (extras.asked ?? []).slice(0, 150)

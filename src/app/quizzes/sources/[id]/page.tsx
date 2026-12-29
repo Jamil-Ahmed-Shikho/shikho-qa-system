@@ -26,7 +26,7 @@ export default async function SourcePage({ params }: { params: Promise<{ id: str
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0, overflowWrap: 'anywhere' }}>{source.title}</h1>
         <Pill bg="var(--brand-light)" color="var(--brand)">{label}</Pill>
       </div>
-      <SourceEditor key={source.status + source.body_text.length} source={source} aiReady={geminiConfigured()} extras={{ guide: guide.body, asked: questions.map((q) => q.question_text) }} />
+      <SourceEditor key={source.status + source.body_text.length} source={source} aiReady={geminiConfigured()} extras={{ title: source.title, guide: guide.body, asked: questions.map((q) => q.question_text) }} />
       <div style={{ ...card, marginTop: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px' }}>Questions made from this source ({questions.length})</h2>
         {questions.length === 0 && <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', margin: 0 }}>None yet.</p>}

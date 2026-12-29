@@ -1277,3 +1277,5 @@ These bit us. Don't repeat them:
 **Question writing guide (schema_164, 2026-12-29).** `/quizzes/sources/guide`: the quiz team's own rules, saved as `quiz_question_guides` rows (newest wins, older kept), added to both the Gemini prompt and the copied prompt. Generation is 10 to 50 per run; the prompt forbids repeating a point, sends the questions already made from that source (latest 150) as "do not repeat", and allows fewer than asked when the text is thin.
 
 **No repeat quiz questions (schema_165, 2026-12-29).** `start_quiz_attempt` gives an agent questions they have never had first (then the ones had longest ago), and among those the ones their Team Lead's agents have had least. Scheduled quizzes now offer the whole matching bank (max 300) instead of 4 x the quiz length. Teammates still share questions once a team needs more than the bank holds.
+
+**Question prompt context (2026-12-29).** The generation prompt now states today's date (Dhaka) and the source title, and allows naming teachers/mentors who appear in the source (never agents, students or guardians). The first writing guide was saved from the rules Jamil refined in Gemini.
