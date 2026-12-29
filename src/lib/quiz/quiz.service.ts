@@ -26,15 +26,15 @@ export async function canManageQuizzes(): Promise<boolean> {
 
 export async function loadQuestions(status?: QuestionStatus): Promise<QuizQuestion[]> {
   const supabase = await getSupabaseServer()
-  let q = supabase
+  const base = () => supabase
     .from('quiz_questions')
     .select('id, question_text, options, correct_index, explanation, language, topic, source_ref, status, created_at')
     .order('created_at', { ascending: false })
     .limit(1000)
-  if (status) q = q.eq('status', status)
-  const { data, error } = await q
-  if (error) throw new Error(`Could not load questions: ${error.message}`)
-  return (data ?? []) as QuizQuestion[]
+  // With no status, archived ones are loaded separately so they never push live questions past the row limit.
+  const results = await Promise.all(status ? [base().eq('status', status)] : [base().neq('status', 'archived'), base().eq('status', 'archived')])
+  for (const r of results) if (r.error) throw new Error(`Could not load questions: ${r.error.message}`)
+  return results.flatMap((r) => (r.data ?? []) as QuizQuestion[])
 }
 
 export async function loadQuizzes(): Promise<QuizListRow[]> {

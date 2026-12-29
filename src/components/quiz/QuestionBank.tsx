@@ -22,9 +22,9 @@ export function QuestionBank({ questions }: { questions: QuizQuestion[] }) {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [note, setNote] = useState<string | null>(null)
 
-  const counts = { approved: 0, draft: 0, archived: 0, all: questions.length }
-  for (const q of questions) counts[q.status]++
-  const shown = questions.filter((q) => tab === 'all' || q.status === tab)
+  const counts = { approved: 0, draft: 0, archived: 0, all: 0 }
+  for (const q of questions) { counts[q.status]++; if (q.status !== 'archived') counts.all++ }
+  const shown = questions.filter((q) => (tab === 'all' ? q.status !== 'archived' : q.status === tab))
   const pickedShown = shown.filter((q) => picked.has(q.id))
   const allTicked = shown.length > 0 && pickedShown.length === shown.length
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
@@ -108,7 +108,7 @@ export function QuestionBank({ questions }: { questions: QuizQuestion[] }) {
       )}
 
       <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }} role="tablist" aria-label="Question status">
-        {(['approved', 'draft', 'archived', 'all'] as const).map((t) => (
+        {(['approved', 'draft', 'all', 'archived'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setPicked(new Set()); setNote(null) }} style={{ padding: '6px 14px', fontSize: '13px', fontWeight: tab === t ? 600 : 400, border: 'none', cursor: 'pointer', borderRadius: 'var(--radius-pill)', background: tab === t ? 'var(--brand)' : 'var(--surface-1)', color: tab === t ? 'white' : 'var(--text-secondary)' }}>
             {t[0].toUpperCase() + t.slice(1)} ({counts[t]})
           </button>
