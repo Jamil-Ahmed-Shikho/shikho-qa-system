@@ -5,7 +5,7 @@ import 'server-only'
 // route still works. (The old portal had its key hard-coded in client code; do not do that here.)
 // ============================================================
 
-import { AI_INPUT_CHARS, generationInstructions, type RawQuestion, type SourceKind } from './sources'
+import { AI_INPUT_CHARS, generationInstructions, type GenerationExtras, type RawQuestion, type SourceKind } from './sources'
 import type { QuizLanguage } from './types'
 
 // Tried in order: Google retires/overloads models often (2.5-flash already returns 404 for new keys).
@@ -15,10 +15,10 @@ export function geminiConfigured(): boolean {
   return !!process.env.GEMINI_API_KEY
 }
 
-export async function generateWithGemini(sourceText: string, count: number, language: QuizLanguage, kind: SourceKind): Promise<{ ok: true; items: RawQuestion[] } | { ok: false; error: string }> {
+export async function generateWithGemini(sourceText: string, count: number, language: QuizLanguage, kind: SourceKind, extras: GenerationExtras = {}): Promise<{ ok: true; items: RawQuestion[] } | { ok: false; error: string }> {
   const key = process.env.GEMINI_API_KEY
   if (!key) return { ok: false, error: 'AI generation isn\'t set up yet (no Gemini key). Use "Copy prompt for Claude" below instead.' }
-  const prompt = `${generationInstructions(count, language, kind)}\n\n--- SOURCE TEXT ---\n${sourceText.slice(0, AI_INPUT_CHARS)}`
+  const prompt = `${generationInstructions(count, language, kind, extras)}\n\n--- SOURCE TEXT ---\n${sourceText.slice(0, AI_INPUT_CHARS)}`
   try {
     const body = JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],

@@ -4,7 +4,7 @@ import { BackLink } from '@/components/common/BackLink'
 import { SourceEditor } from '@/components/quiz/SourceEditor'
 import { card, Pill } from '@/components/quiz/ui'
 import { geminiConfigured } from '@/lib/quiz/gemini'
-import { loadSource, loadSourceQuestions } from '@/lib/quiz/sources.service'
+import { loadQuestionGuide, loadSource, loadSourceQuestions } from '@/lib/quiz/sources.service'
 
 // Generating up to 50 questions with AI can take a minute; the generate action runs under this page's limit.
 export const maxDuration = 120
@@ -17,6 +17,7 @@ export default async function SourcePage({ params }: { params: Promise<{ id: str
   const source = await loadSource(id)
   if (!source) notFound()
   const questions = await loadSourceQuestions(id)
+  const guide = await loadQuestionGuide().catch(() => ({ body: '' }))
   const label = source.status === 'draft' ? 'Needs review' : source.status === 'active' ? 'Active' : source.archived_reason === 'expired' ? 'Expired' : 'Archived'
   return (
     <div style={{ maxWidth: '820px' }}>
@@ -25,7 +26,7 @@ export default async function SourcePage({ params }: { params: Promise<{ id: str
         <h1 style={{ fontSize: '22px', fontWeight: 600, margin: 0, overflowWrap: 'anywhere' }}>{source.title}</h1>
         <Pill bg="var(--brand-light)" color="var(--brand)">{label}</Pill>
       </div>
-      <SourceEditor key={source.status + source.body_text.length} source={source} aiReady={geminiConfigured()} />
+      <SourceEditor key={source.status + source.body_text.length} source={source} aiReady={geminiConfigured()} extras={{ guide: guide.body, asked: questions.map((q) => q.question_text) }} />
       <div style={{ ...card, marginTop: '16px' }}>
         <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px' }}>Questions made from this source ({questions.length})</h2>
         {questions.length === 0 && <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', margin: 0 }}>None yet.</p>}

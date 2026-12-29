@@ -9,10 +9,10 @@ import { getSupabaseServer } from '@/lib/supabase/server'
 import { writeAuditLogs } from '@/lib/users/audit-log'
 import { generateWithGemini } from './gemini'
 import {
-  buildDigestText, MAX_SOURCE_CHARS, parseQuestionJson, parseTags, prepareQuestions, tidyText,
+  buildDigestText, MAX_GENERATE, MAX_GUIDE_CHARS, MAX_SOURCE_CHARS, MIN_GENERATE, parseQuestionJson, parseTags, prepareQuestions, tidyText,
   type RawQuestion, type SourceKind, type SourceStatus,
 } from './sources'
-import { loadMistakeDigest } from './sources.service'
+import { loadAskedQuestions, loadMistakeDigest, loadQuestionGuide } from './sources.service'
 import type { QuizLanguage } from './types'
 
 type Fail = { ok: false; error: string }
@@ -136,11 +136,13 @@ async function saveDrafts(g: Exclude<Awaited<ReturnType<typeof manager>>, Fail>,
 export async function generateWithGeminiAction(sourceId: string, count: number, language: QuizLanguage): Promise<{ ok: true; added: number; skipped: number } | Fail> {
   const g = await manager()
   if ('ok' in g) return g
-  if (!Number.isInteger(count) || count < 1 || count > 50) return { ok: false, error: 'Ask for 1 to 50 questions at a time.' }
+  if (!Number.isInteger(count) || count < MIN_GENERATE || count > MAX_GENERATE) return { ok: false, error: `Ask for ${MIN_GENERATE} to ${MAX_GENERATE} questions at a time.` }
   const { data: src } = await g.supabase.from('quiz_sources').select('body_text, kind, status').eq('id', sourceId).maybeSingle()
   if (!src) return { ok: false, error: 'Source not found.' }
   if (src.status !== 'active') return { ok: false, error: 'Approve the source first — questions are only made from a reviewed, active source.' }
-  const r = await generateWithGemini(src.body_text, count, language, src.kind as SourceKind)
+  let extras
+  try { extras = { guide: (await loadQuestionGuide()).body, asked: await loadAskedQuestions(sourceId) } } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'Could not load the writing guide.' } }
+  const r = await generateWithGemini(src.body_text, count, language, src.kind as SourceKind, extras)
   if (!r.ok) return r
   return saveDrafts(g, sourceId, r.items, language)
 }
@@ -152,4 +154,16 @@ export async function importQuestionsJsonAction(sourceId: string, raw: string, l
   if ('error' in parsed) return { ok: false, error: parsed.error }
   if (parsed.items.length > 60) return { ok: false, error: 'Import at most 60 questions at a time.' }
   return saveDrafts(g, sourceId, parsed.items, language)
+}
+
+export async function saveQuestionGuideAction(body: string): Promise<{ ok: true } | Fail> {
+  const g = await manager()
+  if ('ok' in g) return g
+  const text = body.replace(/\r\n?/g, '\n').trim()
+  if (text.length > MAX_GUIDE_CHARS) return { ok: false, error: `Keep the guide under ${MAX_GUIDE_CHARS.toLocaleString()} characters.` }
+  const { data, error } = await g.supabase.from('quiz_question_guides').insert({ body: text, created_by: g.user.profile.id }).select('id').single()
+  if (error) return { ok: false, error: friendly(error) }
+  await writeAuditLogs([{ actor_id: g.user.profile.id, action: 'quiz.guide_saved', table_name: 'quiz_question_guides', record_id: data.id }])
+  revalidatePath('/quizzes/sources/guide')
+  return { ok: true }
 }

@@ -94,20 +94,34 @@ export function buildDigestText(rows: MistakeRow[], days: number, team: string |
 
 const LANG_NAME: Record<QuizLanguage, string> = { bn: 'Bangla (বাংলা)', en: 'English' }
 
-export function generationInstructions(count: number, language: QuizLanguage, kind: SourceKind): string {
+export const MIN_GENERATE = 10
+export const MAX_GENERATE = 50
+export const MAX_GUIDE_CHARS = 6000
+
+/** `guide` is the quiz team's own rules; `asked` is what has already been made from this source. */
+export interface GenerationExtras { guide?: string; asked?: string[] }
+
+export function generationInstructions(count: number, language: QuizLanguage, kind: SourceKind, extras: GenerationExtras = {}): string {
   const base = [
     `Write ${count} multiple-choice questions in ${LANG_NAME[language]} for frontline sales/counselling agents at an ed-tech company, using ONLY the source text.`,
     'Each question has exactly 4 options, one correct. Make wrong options plausible, not silly. Keep questions short and clear.',
     'Add a one-sentence explanation of why the right answer is right.',
+    'The correct answer must be stated in the source text. Never ask about something the text does not say.',
     'Never include real people\'s names, phone numbers or email addresses.',
+    'Every question must test a different fact or situation. Never ask the same thing again in other words, reversed or with the options changed.',
+    `If the source does not hold enough different points for ${count} questions, write fewer. Do not pad or repeat.`,
   ]
   if (kind === 'mistakes') base.push('The source lists mistakes agents made. Write scenario-style questions on how to handle those situations correctly — do not ask who made a mistake.')
+  const guide = extras.guide?.trim()
+  if (guide) base.push('', 'House rules from the training team (follow them as long as they do not break the rules above):', guide.slice(0, MAX_GUIDE_CHARS))
+  const asked = (extras.asked ?? []).slice(0, 150)
+  if (asked.length) base.push('', 'These questions already exist. Do not repeat any of them, in any wording or language:', ...asked.map((q) => `- ${q.replace(/\s+/g, ' ').slice(0, 200)}`))
   return base.join('\n')
 }
 
-export function buildClaudePrompt(sourceText: string, count: number, language: QuizLanguage, kind: SourceKind): string {
+export function buildClaudePrompt(sourceText: string, count: number, language: QuizLanguage, kind: SourceKind, extras: GenerationExtras = {}): string {
   return [
-    generationInstructions(count, language, kind),
+    generationInstructions(count, language, kind, extras),
     '',
     'Reply with ONLY a JSON array, no other text, in exactly this shape (correct_index is 0-based):',
     '[{"question":"...","options":["...","...","...","..."],"correct_index":1,"explanation":"..."}]',

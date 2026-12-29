@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { BackLink } from '@/components/common/BackLink'
-import { card, Pill, primaryBtn } from '@/components/quiz/ui'
+import { card, ghostBtn, Pill, primaryBtn } from '@/components/quiz/ui'
 import { loadSources } from '@/lib/quiz/sources.service'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,10 @@ export default async function SourcesPage() {
           <h1 style={{ fontSize: '22px', fontWeight: 600, margin: '0 0 4px' }}>Source library</h1>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', margin: 0, maxWidth: '600px' }}>PDFs, scripts, notices and top mistakes that questions are made from. Review the text, set a valid-until date, then generate questions.</p>
         </div>
-        <Link href="/quizzes/sources/new" style={{ ...primaryBtn, textDecoration: 'none' }}>+ New source</Link>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Link href="/quizzes/sources/guide" style={{ ...ghostBtn, textDecoration: 'none' }}>Question writing guide</Link>
+          <Link href="/quizzes/sources/new" style={{ ...primaryBtn, textDecoration: 'none' }}>+ New source</Link>
+        </div>
       </div>
       {sources === null && <div role="alert" style={{ ...card, color: 'var(--alert)', fontSize: '14px' }}>The library could not be loaded. If this is the first time, the database update for Phase 3 may not be applied yet.</div>}
       {sources?.length === 0 && <div style={{ ...card, textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>No sources yet.</div>}

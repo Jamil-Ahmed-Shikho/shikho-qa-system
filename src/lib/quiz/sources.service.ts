@@ -46,3 +46,18 @@ export async function loadMistakeDigest(days: number, team: string | null): Prom
   if (error) throw new Error(`Could not build the mistake digest: ${error.message}`)
   return (data ?? []) as MistakeRow[]
 }
+
+export async function loadQuestionGuide(): Promise<{ body: string; savedAt: string | null }> {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.from('quiz_question_guides').select('body, created_at').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (error) throw new Error(`Could not load the writing guide: ${error.message}`)
+  return { body: data?.body ?? '', savedAt: data?.created_at ?? null }
+}
+
+/** Questions already made from a source, newest first, so generation doesn't ask them again. */
+export async function loadAskedQuestions(sourceId: string): Promise<string[]> {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.from('quiz_questions').select('question_text').eq('source_id', sourceId).order('created_at', { ascending: false }).limit(150)
+  if (error) throw new Error(`Could not load existing questions: ${error.message}`)
+  return (data ?? []).map((q) => String(q.question_text))
+}
