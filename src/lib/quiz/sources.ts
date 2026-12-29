@@ -111,7 +111,7 @@ export function generationInstructions(count: number, language: QuizLanguage, ki
     'Every question must test a different fact or situation. Never ask the same thing again in other words, reversed or with the options changed.',
     `If the source does not hold enough different points for ${count} questions, write fewer. Do not pad or repeat.`,
   ]
-  if (kind === 'mistakes') base.push('The source lists mistakes agents made. Write scenario-style questions on how to handle those situations correctly — do not ask who made a mistake.')
+  if (kind === 'mistakes') base.push('The source lists mistakes agents made. Write scenario-style questions on how to handle those situations correctly — do not ask who made a mistake. For this source only, the correct practice may also come from the house rules below, not just from the source text. Apply the call, CRM and follow-up rules to the mistakes listed.')
   // The model doesn't know the date or what kind of document it is reading unless told.
   base.push(`Today's date is ${new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10)} (Bangladesh).`)
   if (extras.title?.trim()) base.push(`The source is titled: ${extras.title.trim().slice(0, 150)}`)
