@@ -125,7 +125,7 @@ export function AgentDashboardView({ data, extras }: { data: AgentDashboard; ext
               <SeeAll href="/my-quizzes">See all quizzes</SeeAll>
             </div>
             <div style={card}>
-              <Top5 title="Top 5 · quiz · this week" rows={quizBoard} href="/leaderboard" linkLabel="See the full top 10" empty="Take a quiz to get on the board." />
+              <Top5 title="Top 5 · quiz · this week" rows={quizBoard} href="/leaderboard?period=week" linkLabel="See the full top 10" empty="Take a quiz to get on the board." />
             </div>
           </div>
         </>

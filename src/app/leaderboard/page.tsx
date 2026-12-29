@@ -125,6 +125,14 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
         </div>
       )}
 
+      {isAgent && !myRow && (
+        <div style={{ ...card, marginBottom: '16px', fontSize: '14px' }}>
+          <strong>You have no rank for {PERIODS.find((p) => p.value === period)?.label.toLowerCase()} yet.</strong>{' '}
+          A new score can take up to 5 minutes to appear.
+          {period === 'today' && <> <Link href={href(base, { period: 'week' })} style={{ color: 'var(--brand)', fontWeight: 600 }}>See your rank for this week →</Link></>}
+        </div>
+      )}
+
       <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '12px 18px', fontSize: '14px', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>{viewLabel} · {PERIODS.find((p) => p.value === period)?.label}</div>
         {shown.length === 0 && <div style={{ padding: '26px 18px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>No finished quizzes in this period yet.</div>}
