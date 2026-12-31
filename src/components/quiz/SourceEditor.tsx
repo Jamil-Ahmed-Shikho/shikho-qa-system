@@ -57,7 +57,7 @@ export function SourceEditor({ source, aiReady, extras }: { source: QuizSource; 
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
           {editable && <button type="button" style={ghostBtn} disabled={pending || !dirty} onClick={() => run(save, () => setNote('Saved.'))}>Save changes</button>}
           {source.status === 'draft' && <button type="button" style={primaryBtn} disabled={pending} onClick={() => run(async () => { const s = dirty ? await save() : { ok: true as const }; if (!s.ok) return s; return setSourceStatusAction(source.id, 'active') }, () => setNote('Approved — you can generate questions now.'))}>Approve source</button>}
-          {source.status === 'active' && <button type="button" style={dangerBtn} disabled={pending} onClick={() => { if (confirm('Archive this source?')) run(() => setSourceStatusAction(source.id, 'archived')) }}>Archive</button>}
+          {source.status === 'active' && <button type="button" style={dangerBtn} disabled={pending} onClick={() => { if (confirm('Archive this source? Its questions are archived too and will not be used in new quizzes. Re-activating it brings them back.')) run(() => setSourceStatusAction(source.id, 'archived')) }}>Archive</button>}
           {source.status === 'archived' && <button type="button" style={ghostBtn} disabled={pending} onClick={() => run(() => setSourceStatusAction(source.id, 'active'))}>Re-activate</button>}
           {source.status === 'draft' && <button type="button" style={dangerBtn} disabled={pending} onClick={() => { if (confirm('Delete this draft source?')) run(() => deleteSourceAction(source.id), () => router.push('/quizzes/sources')) }}>Delete draft</button>}
         </div>

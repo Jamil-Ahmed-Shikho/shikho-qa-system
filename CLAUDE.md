@@ -1279,3 +1279,5 @@ These bit us. Don't repeat them:
 **No repeat quiz questions (schema_165, 2026-12-29).** `start_quiz_attempt` gives an agent questions they have never had first (then the ones had longest ago), and among those the ones their Team Lead's agents have had least. Scheduled quizzes now offer the whole matching bank (max 300) instead of 4 x the quiz length. Teammates still share questions once a team needs more than the bank holds.
 
 **Question prompt context (2026-12-29).** The generation prompt now states today's date (Dhaka) and the source title, and allows naming teachers/mentors who appear in the source (never agents, students or guardians). The first writing guide was saved from the rules Jamil refined in Gemini.
+
+**Archiving a quiz source archives its questions (schema_166, 2026-12-31).** Draft and approved questions are archived with the source (by hand or on expiry) and restored if it is re-activated; a question cannot be restored while its source is archived, and a manual archive is refused if an open or upcoming quiz would have too few questions. The schedule form drops ticked topics that no longer have approved questions.

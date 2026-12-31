@@ -32,7 +32,15 @@ export function ScheduleManager({ schedules, upcoming, questions }: Props) {
   useUnsavedGuard(form !== null && JSON.stringify(form) !== saved)
 
   const matching = (s: ScheduleInput) => questions.filter((q) => q.language === s.language && (s.topics.length === 0 || (q.topic !== null && s.topics.includes(q.topic)))).length
-  const open = (s: ScheduleInput) => { setForm(s); setSaved(JSON.stringify(s)); setError(null); setNote(null) }
+  const topicsFor = (language: ScheduleInput['language']) => [...new Set(questions.filter((q) => q.language === language && q.topic).map((q) => q.topic as string))].sort()
+  const open = (s: ScheduleInput) => {
+    // Ticks left over from archived sources are dropped: they match nothing and have no box to untick.
+    const current = new Set(topicsFor(s.language))
+    const next = { ...s, topics: s.topics.filter((t) => current.has(t)) }
+    const gone = s.topics.length - next.topics.length
+    setForm(next); setSaved(JSON.stringify(next)); setError(null)
+    setNote(gone ? `${gone} archived topic${gone === 1 ? " was" : "s were"} removed from this schedule. Tick the topics you want before saving (none ticked means any topic).` : null)
+  }
   const set = (patch: Partial<ScheduleInput>) => setForm((f) => (f ? { ...f, ...patch } : f))
 
   function run(fn: () => Promise<{ ok: true; created: number; problems: ScheduleProblem[] } | { ok: false; error: string }>) {
@@ -47,7 +55,7 @@ export function ScheduleManager({ schedules, upcoming, questions }: Props) {
     })
   }
 
-  const topics = form ? [...new Set(questions.filter((q) => q.language === form.language && q.topic).map((q) => q.topic as string))].sort() : []
+  const topics = form ? topicsFor(form.language) : []
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
